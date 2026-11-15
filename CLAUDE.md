@@ -203,6 +203,20 @@ ddev exec npx eslint --ext .js --no-ignore path/to/file.js
 ddev composer run test-starterkit
 ```
 
+Theme template overrides are tracked against their origin template (the
+template the base theme or module uses for the same theme hook) in
+`drush/template-origins.yml`. The commands live in `drush/Commands/` and are
+not shipped downstream.
+
+```bash
+# Exit code 1: an origin changed or moved (warning). Exit code 2: an origin
+# disappeared, or a template is new or was removed (error).
+ddev drush openculturas:template-origins:check
+
+# After reviewing the override against its new origin
+ddev drush openculturas:template-origins:accept opcult --template=templates/node/node.html.twig
+```
+
 ### Configuration & Content Export
 
 Uses `config_devel` module. Config is declared in module `.info.yml` files and exported with `ddev drush cde <module>`.

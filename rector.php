@@ -35,7 +35,8 @@ return RectorConfig::configure()
   )
   ->withImportNames(importDocBlockNames: false, importShortClasses: false)
   ->withPaths([
-    __DIR__ . '/profile/'
+    __DIR__ . '/profile/',
+    __DIR__ . '/drush/',
   ])
   ->withPHPStanConfigs([__DIR__ . '/phpstan-for-rector.neon'])
   ->withSkip(
@@ -50,7 +51,8 @@ return RectorConfig::configure()
       \Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector::class,
       \Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector::class,
       \Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector::class => [
-        __DIR__ . '/profile/'
+        __DIR__ . '/profile/',
+        __DIR__ . '/drush/',
       ],
       __DIR__ . '/profile/modules/custom/openculturas_faq/src/ProxyClass/OpenCulturasFaqUninstallValidator.php',
       __DIR__ . '/profile/modules/custom/openculturas_discussions/src/ProxyClass/OpenCulturasDiscussionsUninstallValidator.php',

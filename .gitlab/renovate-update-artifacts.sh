@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Regenerates committed artifacts on a Renovate branch: Drupal config exports
 # (only when composer files changed) and theme build output (only for themes
-# whose npm files changed). Runs from the repository root. CI copies this file
-# and .gitlab/ci-renovate-functions.sh to /tmp first, because they must survive
+# whose npm files changed). When composer files changed, it also checks the
+# origin templates of the theme template overrides and stops before the commit
+# if one changed. Runs from the repository root. CI copies this file and
+# .gitlab/ci-renovate-functions.sh to /tmp first, because they must survive
 # checking out the merge base.
 set -o errexit -o nounset -o pipefail
 
@@ -26,6 +28,22 @@ update_database_artifacts() {
   vendor/bin/drush php:script scripts/resave_config_entities.php --ansi
   vendor/bin/drush config:export --yes --ansi
   composer run cde
+}
+
+# Must run before the commit. The job does not run for the artifacts commit, so
+# a failure after the push would only show in a pipeline that the merge request
+# no longer displays.
+check_template_origins() {
+  # Branches created before the check existed do not contain it.
+  if [[ ! -f drush/template-origins.yml ]]; then
+    return 0
+  fi
+  if ! vendor/bin/drush openculturas:template-origins:check --ansi; then
+    echo "Origin templates of theme template overrides changed. Review the templates, run" \
+      "'drush openculturas:template-origins:accept' and push the result to ${CI_COMMIT_BRANCH}." \
+      "This job then updates the artifacts." >&2
+    return 1
+  fi
 }
 
 build_theme() {
@@ -67,6 +85,7 @@ main() {
 
   if [[ ${composer_changed} == true ]]; then
     update_database_artifacts "${merge_base}"
+    check_template_origins
   elif [[ ${#changed_themes[@]} -gt 0 ]]; then
     # The theme styles import Composer packages from web/libraries.
     composer install --no-interaction --no-progress --ansi
