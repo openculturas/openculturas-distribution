@@ -66,7 +66,7 @@ function openculturas_custom_post_update_use_parent_langcode_for_paragraphs(?arr
     $shared = [];
     foreach ($aligner->fieldNames() as $fieldName) {
       foreach ($aligner->mismatchedParagraphs($fieldName) as $paragraphId => $target) {
-        $pending[] = [$paragraphId, $target['langcode'], $target['node']];
+        $pending[] = [$paragraphId, $target['langcode'], $target['parent']];
       }
 
       $shared = [...$shared, ...$aligner->sharedMismatchedParagraphs($fieldName)];
@@ -97,6 +97,64 @@ function openculturas_custom_post_update_use_parent_langcode_for_paragraphs(?arr
   $message = sprintf('Changed the language of %d paragraphs.', $total);
   if ($shared !== []) {
     $message .= sprintf(' Skipped paragraphs that several nodes reference: %s.', implode(', ', $shared));
+  }
+
+  return $message;
+}
+
+/**
+ * Gives nested paragraphs the original language of their parent paragraph.
+ */
+function openculturas_custom_post_update_use_parent_langcode_for_paragraphs_nested(?array &$sandbox = NULL): string {
+  $sandbox ??= [];
+  $aligner = \Drupal::service(ParagraphLangcodeAligner::class);
+  /** @var list<array{int, string, int}> $pending */
+  $pending = $sandbox['pending'] ?? [];
+  /** @var int $passes */
+  $passes = $sandbox['passes'] ?? 0;
+  /** @var int $changed */
+  $changed = $sandbox['changed'] ?? 0;
+  /** @var list<int> $shared */
+  $shared = $sandbox['shared'] ?? [];
+  /** @var int $found */
+  $found = $sandbox['found'] ?? 0;
+
+  // Each pass handles one level of nesting: a changed paragraph can make its
+  // own children differ from it. The passes stop when one finds nothing.
+  if ($pending === [] && $passes < 10) {
+    $shared = [];
+    foreach ($aligner->fieldNames('paragraph') as $fieldName) {
+      foreach ($aligner->mismatchedParagraphs($fieldName, 'paragraph') as $paragraphId => $target) {
+        $pending[] = [$paragraphId, $target['langcode'], $target['parent']];
+      }
+
+      $shared = [...$shared, ...$aligner->sharedMismatchedParagraphs($fieldName, 'paragraph')];
+    }
+
+    $found = count($pending);
+    $passes++;
+  }
+
+  $batchSize = Settings::get('entity_update_batch_size', 50);
+  foreach (array_splice($pending, 0, is_int($batchSize) ? $batchSize : 50) as [$paragraphId, $langcode, $parentId]) {
+    $aligner->alignParagraph($paragraphId, $langcode, $parentId, 'paragraph');
+    $changed++;
+  }
+
+  $sandbox['pending'] = $pending;
+  $sandbox['passes'] = $passes;
+  $sandbox['changed'] = $changed;
+  $sandbox['shared'] = $shared;
+  $sandbox['found'] = $found;
+  $finished = $pending === [] && ($found === 0 || $passes >= 10);
+  $sandbox['#finished'] = $finished ? 1 : 0.5;
+  if (!$finished) {
+    return '';
+  }
+
+  $message = sprintf('Changed the language of %d nested paragraphs.', $changed);
+  if ($shared !== []) {
+    $message .= sprintf(' Skipped paragraphs that several paragraphs reference: %s.', implode(', ', $shared));
   }
 
   return $message;

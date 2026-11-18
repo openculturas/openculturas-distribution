@@ -34,7 +34,7 @@ final class AlignParagraphLangcodeTest extends ExistingSiteBase {
     $paragraph_id = (int) $paragraph->id();
 
     $aligner = \Drupal::service(ParagraphLangcodeAligner::class);
-    $this->assertSame(['node' => (int) $node->id(), 'langcode' => 'de', 'swap' => FALSE], $aligner->mismatchedParagraphs(self::FIELD_NAME)[$paragraph_id] ?? NULL);
+    $this->assertSame(['parent' => (int) $node->id(), 'langcode' => 'de', 'swap' => FALSE], $aligner->mismatchedParagraphs(self::FIELD_NAME)[$paragraph_id] ?? NULL);
 
     $aligner->alignParagraph($paragraph_id, 'de', (int) $node->id());
 
@@ -110,15 +110,59 @@ final class AlignParagraphLangcodeTest extends ExistingSiteBase {
     $shared->save();
 
     $aligner = \Drupal::service(ParagraphLangcodeAligner::class);
-    $this->assertSame((int) $owner->id(), $aligner->mismatchedParagraphs(self::FIELD_NAME)[$paragraph_id]['node'] ?? NULL);
+    $this->assertSame((int) $owner->id(), $aligner->mismatchedParagraphs(self::FIELD_NAME)[$paragraph_id]['parent'] ?? NULL);
     $this->assertNotContains($paragraph_id, $aligner->sharedMismatchedParagraphs(self::FIELD_NAME));
   }
 
   public function testFieldNamesListParagraphFieldsOfNodes(): void {
-    $field_names = \Drupal::service(ParagraphLangcodeAligner::class)->fieldNames();
+    $aligner = \Drupal::service(ParagraphLangcodeAligner::class);
     foreach (['field_address_data', 'field_contact_data', 'field_people_reference', 'field_accessibility', 'field_content_paragraphs'] as $field_name) {
-      $this->assertContains($field_name, $field_names);
+      $this->assertContains($field_name, $aligner->fieldNames());
     }
+
+    $this->assertContains('field_teasers', $aligner->fieldNames('paragraph'));
+  }
+
+  public function testNestedParagraphFollowsParentParagraph(): void {
+    $teaser = Paragraph::create([
+      'type' => 'teaser_external',
+      'langcode' => 'en',
+      'field_url_single_value' => ['uri' => 'https://example.com', 'title' => 'Nested'],
+    ]);
+    $wrapper = Paragraph::create([
+      'type' => 'teaser_wrapper',
+      'langcode' => 'en',
+      'field_teasers' => [$teaser],
+    ]);
+    $node = Node::create([
+      'type' => 'page',
+      'langcode' => 'de',
+      'title' => 'Align paragraph langcode test ' . $this->randomMachineName(),
+      'field_content_paragraphs' => [$wrapper],
+    ]);
+    $node->save();
+    $this->markEntityForCleanup($node);
+    $this->markEntityForCleanup($wrapper);
+    $this->markEntityForCleanup($teaser);
+    $wrapper_id = (int) $wrapper->id();
+    $teaser_id = (int) $teaser->id();
+
+    // The teaser has the language of the wrapper, so only the wrapper differs.
+    $aligner = \Drupal::service(ParagraphLangcodeAligner::class);
+    $this->assertArrayNotHasKey($teaser_id, $aligner->mismatchedParagraphs('field_teasers', 'paragraph'));
+    $target = $aligner->mismatchedParagraphs('field_content_paragraphs')[$wrapper_id] ?? NULL;
+    $this->assertSame(['parent' => (int) $node->id(), 'langcode' => 'de', 'swap' => FALSE], $target);
+    $aligner->alignParagraph($wrapper_id, 'de', (int) $node->id());
+
+    // The changed wrapper makes its teaser differ.
+    $this->assertSame(['parent' => $wrapper_id, 'langcode' => 'de', 'swap' => FALSE], $aligner->mismatchedParagraphs('field_teasers', 'paragraph')[$teaser_id] ?? NULL);
+    $aligner->alignParagraph($teaser_id, 'de', $wrapper_id, 'paragraph');
+
+    $aligned = $this->loadParagraph($teaser_id);
+    $this->assertSame('de', $aligned->language()->getId());
+    $this->assertSame('https://example.com', $aligned->get('field_url_single_value')->uri);
+    $this->assertSame(['de'], $this->revisionLangcodes($teaser_id));
+    $this->assertArrayNotHasKey($teaser_id, $aligner->mismatchedParagraphs('field_teasers', 'paragraph'));
   }
 
   /**
