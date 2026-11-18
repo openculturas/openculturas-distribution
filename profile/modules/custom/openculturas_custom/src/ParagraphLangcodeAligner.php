@@ -12,24 +12,30 @@ use Drupal\Core\Entity\Sql\DefaultTableMapping;
 use Drupal\Core\Entity\Sql\SqlEntityStorageInterface;
 
 /**
- * Gives the paragraphs of node fields the original language of their node.
+ * Gives paragraphs the original language of their parent.
  *
+ * The parent is a node or, for nested paragraphs, another paragraph.
  * Paragraphs get the language of the node when an editor creates them in the
  * node form. Imports and APIs without a language context created them in the
  * default language of the site, and a later change of the node language did
  * not change them. The original language of such a paragraph differs from
- * its node, which breaks translations and the save of the node.
+ * its parent, which breaks translations and the save of the node.
  *
  * The data is changed directly in the database, in all revisions, because
  * the entity API cannot change the original language of an entity:
- * - Without a translation in the node language, the original moves to the
- *   node language.
- * - With a translation in the node language, that translation becomes the
+ * - Without a translation in the parent language, the original moves to the
+ *   parent language.
+ * - With a translation in the parent language, that translation becomes the
  *   original. The old original stays as a translation. Drupal stores the
  *   values of untranslatable fields only in the original language, so these
  *   values move to the new original.
  */
 final readonly class ParagraphLangcodeAligner {
+
+  /**
+   * The entity types that can be the parent of a paragraph.
+   */
+  public const array PARENT_TYPES = ['node', 'paragraph'];
 
   public function __construct(
     private EntityTypeManagerInterface $entityTypeManager,
@@ -38,15 +44,18 @@ final readonly class ParagraphLangcodeAligner {
   ) {}
 
   /**
-   * Lists the paragraph fields of nodes.
+   * Lists the paragraph fields of an entity type.
+   *
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
    *
    * @return list<string>
    *   The field names.
    */
-  public function fieldNames(): array {
+  public function fieldNames(string $parentType = 'node'): array {
     $fieldNames = [];
-    $storageDefinitions = $this->entityFieldManager->getFieldStorageDefinitions('node');
-    foreach (array_keys($this->entityFieldManager->getFieldMapByFieldType('entity_reference_revisions')['node'] ?? []) as $fieldName) {
+    $storageDefinitions = $this->entityFieldManager->getFieldStorageDefinitions($parentType);
+    foreach (array_keys($this->entityFieldManager->getFieldMapByFieldType('entity_reference_revisions')[$parentType] ?? []) as $fieldName) {
       if (isset($storageDefinitions[$fieldName]) && $storageDefinitions[$fieldName]->getSetting('target_type') === 'paragraph') {
         $fieldNames[] = (string) $fieldName;
       }
@@ -57,23 +66,25 @@ final readonly class ParagraphLangcodeAligner {
   }
 
   /**
-   * Lists the paragraphs of a node field with another language than the node.
+   * Lists the paragraphs of a field with another language than their parent.
    *
-   * The node is the parent of the paragraph. Paragraphs that the default or
-   * the latest revision of more than one node references are not listed,
-   * because they can have the language of only one node.
+   * Paragraphs that the default or the latest revision of more than one
+   * parent references are not listed, because they can have the language of
+   * only one parent.
    *
    * @param string $fieldName
-   *   The name of a paragraph field of nodes.
+   *   The name of a paragraph field of the parent entity type.
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
    *
-   * @return array<int, array{node: int, langcode: string, swap: bool}>
-   *   The node, its original language and whether the paragraph has a
+   * @return array<int, array{parent: int, langcode: string, swap: bool}>
+   *   The parent, its original language and whether the paragraph has a
    *   translation in that language, keyed by paragraph ID.
    */
-  public function mismatchedParagraphs(string $fieldName): array {
-    $mismatched = $this->mismatchQuery($fieldName);
+  public function mismatchedParagraphs(string $fieldName, string $parentType = 'node'): array {
+    $mismatched = $this->mismatchQuery($fieldName, $parentType);
     foreach (array_chunk(array_keys($mismatched), 1000) as $chunk) {
-      foreach ($this->sharedAmong($fieldName, $chunk) as $paragraphId) {
+      foreach ($this->sharedAmong($fieldName, $parentType, $chunk) as $paragraphId) {
         unset($mismatched[$paragraphId]);
       }
     }
@@ -82,20 +93,22 @@ final readonly class ParagraphLangcodeAligner {
   }
 
   /**
-   * Lists the paragraphs with another language that several nodes reference.
+   * Lists the paragraphs with another language that several parents reference.
    *
-   * Only the default and the latest revision of each node count.
+   * Only the default and the latest revision of each parent count.
    *
    * @param string $fieldName
-   *   The name of a paragraph field of nodes.
+   *   The name of a paragraph field of the parent entity type.
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
    *
    * @return list<int>
    *   The paragraph IDs.
    */
-  public function sharedMismatchedParagraphs(string $fieldName): array {
+  public function sharedMismatchedParagraphs(string $fieldName, string $parentType = 'node'): array {
     $shared = [];
-    foreach (array_chunk(array_keys($this->mismatchQuery($fieldName)), 1000) as $chunk) {
-      $shared = [...$shared, ...$this->sharedAmong($fieldName, $chunk)];
+    foreach (array_chunk(array_keys($this->mismatchQuery($fieldName, $parentType)), 1000) as $chunk) {
+      $shared = [...$shared, ...$this->sharedAmong($fieldName, $parentType, $chunk)];
     }
 
     sort($shared);
@@ -109,10 +122,12 @@ final readonly class ParagraphLangcodeAligner {
    *   The paragraph ID.
    * @param string $langcode
    *   The new original language.
-   * @param int $nodeId
-   *   The node of the paragraph. Its caches are invalidated.
+   * @param int $parentId
+   *   The parent of the paragraph. Its caches are invalidated.
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
    */
-  public function alignParagraph(int $paragraphId, string $langcode, int $nodeId): void {
+  public function alignParagraph(int $paragraphId, string $langcode, int $parentId, string $parentType = 'node'): void {
     $entityType = $this->entityTypeManager->getDefinition('paragraph');
     $storage = $this->entityTypeManager->getStorage('paragraph');
     $tableMapping = $storage instanceof SqlEntityStorageInterface ? $storage->getTableMapping() : NULL;
@@ -170,8 +185,8 @@ final readonly class ParagraphLangcodeAligner {
 
     unset($transaction);
     $storage->resetCache([$paragraphId]);
-    $this->entityTypeManager->getStorage('node')->resetCache([$nodeId]);
-    Cache::invalidateTags(['paragraph:' . $paragraphId, 'node:' . $nodeId]);
+    $this->entityTypeManager->getStorage($parentType)->resetCache([$parentId]);
+    Cache::invalidateTags(['paragraph:' . $paragraphId, $parentType . ':' . $parentId]);
   }
 
   /**
@@ -267,45 +282,47 @@ final readonly class ParagraphLangcodeAligner {
   }
 
   /**
-   * Finds the paragraphs of a field with another language than their node.
+   * Finds the paragraphs of a field with another language than their parent.
    *
    * @param string $fieldName
-   *   The name of a paragraph field of nodes.
+   *   The name of a paragraph field of the parent entity type.
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
    *
-   * @return array<int, array{node: int, langcode: string, swap: bool}>
-   *   The node, its original language and whether the paragraph has a
+   * @return array<int, array{parent: int, langcode: string, swap: bool}>
+   *   The parent, its original language and whether the paragraph has a
    *   translation in that language, keyed by paragraph ID.
    */
-  private function mismatchQuery(string $fieldName): array {
-    $table = 'node_revision__' . $fieldName;
-    if (!$this->database->schema()->tableExists($table)) {
+  private function mismatchQuery(string $fieldName, string $parentType): array {
+    $tables = $this->parentTables($fieldName, $parentType);
+    if ($tables === NULL) {
       return [];
     }
 
     $dataTable = (string) $this->entityTypeManager->getDefinition('paragraph')->getDataTable();
     $query = $this->database->select($dataTable, 'paragraph');
-    $query->join('node_field_data', 'node', '[node].[nid] = [paragraph].[parent_id] AND [node].[default_langcode] = 1');
+    $query->join($tables['data'], 'parent', '[parent].[' . $tables['id'] . '] = [paragraph].[parent_id] AND [parent].[default_langcode] = 1');
     // Only paragraphs that a revision of their parent references. This leaves
     // out orphaned paragraphs.
-    $query->join($table, 'reference', '[reference].[entity_id] = [node].[nid] AND [reference].[' . $fieldName . '_target_id] = [paragraph].[id]');
-    $query->leftJoin($dataTable, 'translation', '[translation].[id] = [paragraph].[id] AND [translation].[langcode] = [node].[langcode]');
+    $query->join($tables['reference'], 'reference', '[reference].[entity_id] = [parent].[' . $tables['id'] . '] AND [reference].[' . $fieldName . '_target_id] = [paragraph].[id]');
+    $query->leftJoin($dataTable, 'translation', '[translation].[id] = [paragraph].[id] AND [translation].[langcode] = [parent].[langcode]');
     $query->condition('paragraph.default_langcode', 1);
-    $query->condition('paragraph.parent_type', 'node');
+    $query->condition('paragraph.parent_type', $parentType);
     $query->condition('paragraph.parent_field_name', $fieldName);
-    $query->where('[paragraph].[langcode] <> [node].[langcode]');
+    $query->where('[paragraph].[langcode] <> [parent].[langcode]');
     $query->addField('paragraph', 'id');
-    $query->addField('node', 'nid');
-    $query->addField('node', 'langcode');
+    $query->addField('parent', $tables['id'], 'parent_id');
+    $query->addField('parent', 'langcode');
     $query->addExpression('COUNT([translation].[id])', 'swap');
     $query->groupBy('paragraph.id');
-    $query->groupBy('node.nid');
-    $query->groupBy('node.langcode');
+    $query->groupBy('parent.' . $tables['id']);
+    $query->groupBy('parent.langcode');
     $query->orderBy('paragraph.id');
 
     $rows = [];
     foreach ($query->execute()?->fetchAll() ?? [] as $row) {
       $rows[(int) $row->id] = [
-        'node' => (int) $row->nid,
+        'parent' => (int) $row->parent_id,
         'langcode' => (string) $row->langcode,
         'swap' => (int) $row->swap > 0,
       ];
@@ -315,39 +332,77 @@ final readonly class ParagraphLangcodeAligner {
   }
 
   /**
-   * Returns the given paragraphs that more than one node references.
+   * Returns the given paragraphs that more than one parent references.
    *
-   * Only the default and the latest revision of each node count. Older
+   * Only the default and the latest revision of each parent count. Older
    * revisions can still reference a paragraph that a node shared before.
    *
    * @param string $fieldName
-   *   The name of a paragraph field of nodes.
+   *   The name of a paragraph field of the parent entity type.
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
    * @param list<int> $paragraphIds
    *   The paragraph IDs to check.
    *
    * @return list<int>
-   *   The paragraph IDs that more than one node references.
+   *   The paragraph IDs that more than one parent references.
    */
-  private function sharedAmong(string $fieldName, array $paragraphIds): array {
-    if ($paragraphIds === []) {
+  private function sharedAmong(string $fieldName, string $parentType, array $paragraphIds): array {
+    $tables = $this->parentTables($fieldName, $parentType);
+    if ($paragraphIds === [] || $tables === NULL) {
       return [];
     }
 
-    $latestRevisions = $this->database->select('node_revision', 'revision');
-    $latestRevisions->addField('revision', 'nid');
-    $latestRevisions->addExpression('MAX([revision].[vid])', 'vid');
-    $latestRevisions->groupBy('revision.nid');
+    $latestRevisions = $this->database->select($tables['revision'], 'revision');
+    $latestRevisions->addField('revision', $tables['id']);
+    $latestRevisions->addExpression('MAX([revision].[' . $tables['revision_id'] . '])', 'revision_id');
+    $latestRevisions->groupBy('revision.' . $tables['id']);
 
     $column = $fieldName . '_target_id';
-    $query = $this->database->select('node_revision__' . $fieldName, 'reference');
-    $query->leftJoin('node', 'node', '[node].[vid] = [reference].[revision_id]');
-    $query->leftJoin($latestRevisions, 'latest', '[latest].[vid] = [reference].[revision_id]');
+    $query = $this->database->select($tables['reference'], 'reference');
+    $query->leftJoin($tables['base'], 'parent', '[parent].[' . $tables['revision_id'] . '] = [reference].[revision_id]');
+    $query->leftJoin($latestRevisions, 'latest', '[latest].[revision_id] = [reference].[revision_id]');
     $query->addField('reference', $column);
     $query->condition('reference.' . $column, $paragraphIds, 'IN');
-    $query->where('[node].[vid] IS NOT NULL OR [latest].[vid] IS NOT NULL');
+    $query->where('[parent].[' . $tables['revision_id'] . '] IS NOT NULL OR [latest].[revision_id] IS NOT NULL');
     $query->groupBy('reference.' . $column);
     $query->having('COUNT(DISTINCT [reference].[entity_id]) > 1');
     return array_values(array_map(intval(...), $query->execute()?->fetchCol() ?? []));
+  }
+
+  /**
+   * Returns the tables of a parent entity type and its paragraph field.
+   *
+   * @param string $fieldName
+   *   The name of a paragraph field of the parent entity type.
+   * @param string $parentType
+   *   The entity type ID of the parent: "node" or "paragraph".
+   *
+   * @return array{base: string, data: string, revision: string, reference: string, id: string, revision_id: string}|null
+   *   The table and column names, or NULL if the field has no table.
+   */
+  private function parentTables(string $fieldName, string $parentType): ?array {
+    $storage = $this->entityTypeManager->getStorage($parentType);
+    $tableMapping = $storage instanceof SqlEntityStorageInterface ? $storage->getTableMapping() : NULL;
+    $storageDefinition = $this->entityFieldManager->getFieldStorageDefinitions($parentType)[$fieldName] ?? NULL;
+    if (!$tableMapping instanceof DefaultTableMapping || $storageDefinition === NULL) {
+      return NULL;
+    }
+
+    $reference = $tableMapping->getDedicatedRevisionTableName($storageDefinition);
+    if (!$this->database->schema()->tableExists($reference)) {
+      return NULL;
+    }
+
+    $entityType = $this->entityTypeManager->getDefinition($parentType);
+    return [
+      'base' => (string) $entityType->getBaseTable(),
+      'data' => (string) $entityType->getDataTable(),
+      'revision' => (string) $entityType->getRevisionTable(),
+      'reference' => $reference,
+      'id' => (string) $entityType->getKey('id'),
+      'revision_id' => (string) $entityType->getKey('revision'),
+    ];
   }
 
 }
