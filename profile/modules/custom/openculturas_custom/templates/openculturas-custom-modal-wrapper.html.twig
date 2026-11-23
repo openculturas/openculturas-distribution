@@ -2,22 +2,40 @@
 /**
  * @file
  * Default theme implementation to show block_content in a popover that opens
- * after a delay or when scrolled into view.
+ * after a delay, when scrolled into view, or on a button click.
  *
  * Available variables:
- * - anchor_id: Unique ID for the in-flow sentinel element.
+ * - anchor_id: Unique ID for the in-flow sentinel element, or for the
+ *   trigger button in 'button' mode.
  * - popover_id: Unique ID for the popover element.
- * - trigger_mode: 'delay' or 'scroll'.
+ * - trigger_mode: 'delay', 'scroll' or 'button'.
  * - delay: Seconds to wait before showing, in 'delay' mode.
  * - dismiss_key: Stable per-entity key for the dismiss-cooldown record.
  * - cooldown_days: Days before the popover shows again after a plain close.
- * - permanent_dismiss: Whether to show a "Don't show again" control.
+ *   Always 0 in 'button' mode.
+ * - permanent_dismiss: Whether to show a "Don't show again" control. Always
+ *   false in 'button' mode.
+ * - button_text: The trigger button's label, in 'button' mode.
+ * - button_class: Additional CSS class(es) for the trigger button, in
+ *   'button' mode.
  * - bundle: The block_content entity's bundle, for theme suggestions.
  * - title: The "Display title" of the block placement, or NULL. Without a
  *   title, the popover gets a generic accessible name.
  * - content: The already-rendered block content.
  */
 #}
+{% if trigger_mode == 'button' %}
+<button
+  type="button"
+  id="{{ anchor_id }}"
+  class="modal-trigger__open button{% if button_class %} {{ button_class }}{% endif %}"
+  popovertarget="{{ popover_id }}"
+  popovertargetaction="show"
+  data-modal-trigger-popover="{{ popover_id }}"
+  data-modal-trigger-mode="{{ trigger_mode }}"
+  data-modal-trigger-dismiss-key="{{ dismiss_key }}"
+>{{ button_text }}</button>
+{% else %}
 <div
   id="{{ anchor_id }}"
   class="modal-trigger__anchor"
@@ -28,6 +46,7 @@
   data-modal-trigger-dismiss-key="{{ dismiss_key }}"
   data-modal-trigger-cooldown-days="{{ cooldown_days }}"
 ></div>
+{% endif %}
 <dialog
   id="{{ popover_id }}"
   popover="manual"

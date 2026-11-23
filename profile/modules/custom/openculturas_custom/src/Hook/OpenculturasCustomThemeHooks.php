@@ -45,6 +45,8 @@ class OpenculturasCustomThemeHooks {
           'dismiss_key' => NULL,
           'cooldown_days' => NULL,
           'permanent_dismiss' => NULL,
+          'button_text' => NULL,
+          'button_class' => NULL,
           'bundle' => NULL,
           'title' => NULL,
           'content' => NULL,

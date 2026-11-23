@@ -19,15 +19,21 @@ trait ModalTriggerTrait {
    * Creates a basic block_content entity that opens in a popover.
    *
    * @param string $mode
-   *   The modal-trigger mode: 'delay' or 'scroll'.
+   *   The modal-trigger mode: 'delay', 'scroll' or 'button'.
    * @param int $delay
    *   Seconds before the popover opens in 'delay' mode.
    * @param int $cooldownDays
-   *   Days before the popover opens again after a plain close.
+   *   Days before the popover opens again after a plain close. Ignored in
+   *   'button' mode.
    * @param bool $permanentDismiss
-   *   Whether the popover shows a "Don't show again" control.
+   *   Whether the popover shows a "Don't show again" control. Ignored in
+   *   'button' mode.
+   * @param string|null $buttonText
+   *   The trigger button's label, in 'button' mode.
+   * @param string|null $buttonClass
+   *   Additional CSS class(es) for the trigger button, in 'button' mode.
    */
-  protected function createModalTriggerBlockContent(string $mode = 'delay', int $delay = 0, int $cooldownDays = 0, bool $permanentDismiss = FALSE): BlockContentInterface {
+  protected function createModalTriggerBlockContent(string $mode = 'delay', int $delay = 0, int $cooldownDays = 0, bool $permanentDismiss = FALSE, ?string $buttonText = NULL, ?string $buttonClass = NULL): BlockContentInterface {
     $blockContent = $this->container->get('entity_type.manager')->getStorage('block_content')->create([
       'type' => 'basic',
       'info' => 'Modal trigger test ' . $this->randomMachineName(),
@@ -39,6 +45,8 @@ trait ModalTriggerTrait {
       'field_modal_trigger_delay' => $delay,
       'field_modal_cooldown_days' => $cooldownDays,
       'field_modal_permanent_dismiss' => $permanentDismiss,
+      'field_modal_button_text' => $buttonText,
+      'field_modal_button_class' => $buttonClass,
     ]);
     $blockContent->save();
     $this->markEntityForCleanup($blockContent);

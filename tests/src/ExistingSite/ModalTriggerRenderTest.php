@@ -44,7 +44,11 @@ class ModalTriggerRenderTest extends ExistingSiteBase {
   }
 
   /**
-   * A title moves into the popover for placements and block_field references.
+   * A displayed title moves into the popover, in addition to inline.
+   *
+   * "Display title" no longer suppresses the popover title: it only decides
+   * whether the title is *also* shown inline at the placement, so the title
+   * appears twice.
    */
   public function testDisplayedTitleMovesIntoPopover(): void {
     $blockContent = $this->createModalTriggerBlockContent();
@@ -54,21 +58,43 @@ class ModalTriggerRenderTest extends ExistingSiteBase {
 
     foreach (['placement' => $block, 'paragraph' => $paragraph] as $label => $entity) {
       $html = $this->renderEntity($entity);
-      $this->assertSame(1, substr_count($html, $title), sprintf('The %s shows its title once.', $label));
+      $this->assertSame(2, substr_count($html, $title), sprintf('The %s shows its title inline and in the popover.', $label));
+      $this->assertMatchesRegularExpression('/<h2 class="block--title">' . preg_quote($title, '/') . '<\/h2>/', $html, sprintf('The %s shows its title inline.', $label));
       $this->assertMatchesRegularExpression('/<h2 class="dialog-title"[^>]*>' . preg_quote($title, '/') . '<\/h2>/', $html, sprintf('The %s shows its title in the popover.', $label));
+    }
+  }
+
+  /**
+   * A title with "Display title" off still moves into the popover.
+   *
+   * The toggle only controls the inline placement; the popover always gets
+   * a non-empty title.
+   */
+  public function testHiddenTitleStillMovesIntoPopover(): void {
+    $blockContent = $this->createModalTriggerBlockContent();
+    $title = 'Hidden title ' . $this->randomMachineName();
+    $block = $this->placeModalTriggerBlock($blockContent, $title, FALSE);
+    $paragraph = $this->createBlockEditorialParagraph($blockContent, $title, FALSE);
+
+    foreach (['placement' => $block, 'paragraph' => $paragraph] as $label => $entity) {
+      $html = $this->renderEntity($entity);
+      $this->assertSame(1, substr_count($html, $title), sprintf('The %s shows its title once, in the popover only.', $label));
+      $this->assertStringNotContainsString('<h2 class="block--title">', $html, sprintf('The %s shows no inline title.', $label));
+      $this->assertMatchesRegularExpression('/<h2 class="dialog-title"[^>]*>' . preg_quote($title, '/') . '<\/h2>/', $html, sprintf('The %s still shows its title in the popover.', $label));
     }
   }
 
   /**
    * A title moves into the popover for Layout Builder content blocks.
    *
-   * Layout Builder does not invoke hook_block_view_alter().
+   * Layout Builder does not invoke hook_block_view_alter(). The components
+   * are created with "Display title" on, so the title also shows inline.
    */
   public function testLayoutBuilderTitleMovesIntoPopover(): void {
     $title = 'Layout Builder title ' . $this->randomMachineName();
     foreach ($this->createLayoutBuilderComponents($title) as $label => $component) {
       $html = $this->renderComponentPreview($component);
-      $this->assertSame(1, substr_count($html, $title), sprintf('The %s shows its title once.', $label));
+      $this->assertSame(2, substr_count($html, $title), sprintf('The %s shows its title inline and in the popover.', $label));
       $this->assertMatchesRegularExpression('/<h2 class="dialog-title"[^>]*>' . preg_quote($title, '/') . '<\/h2>/', $html, sprintf('The %s shows its title in the popover.', $label));
     }
   }
@@ -129,10 +155,41 @@ class ModalTriggerRenderTest extends ExistingSiteBase {
    */
   public function testPopoverWithoutTitleHasAccessibleName(): void {
     $blockContent = $this->createModalTriggerBlockContent();
-    $html = $this->renderEntity($this->placeModalTriggerBlock($blockContent, 'Hidden placement title', FALSE));
+    // An empty label, not merely a hidden one: "Display title" no longer
+    // gates whether the title reaches the popover, only whether it is also
+    // shown inline. A truly empty label is the only way to get the generic
+    // fallback.
+    $html = $this->renderEntity($this->placeModalTriggerBlock($blockContent, '', FALSE));
 
     $this->assertMatchesRegularExpression('/<dialog\b[^>]*\baria-label="Notice"/', $html, 'The popover has a generic accessible name.');
     $this->assertStringNotContainsString('aria-labelledby', $html, 'The popover refers to no title element.');
+  }
+
+  /**
+   * A 'button' trigger renders a visible, labelled popovertarget button.
+   */
+  public function testButtonModeRendersTriggerButton(): void {
+    $blockContent = $this->createModalTriggerBlockContent('button', 0, 0, FALSE, 'Open the dialog', 'my-extra-class');
+    $html = $this->renderEntity($this->placeModalTriggerBlock($blockContent, 'Button mode title', FALSE));
+
+    $this->assertMatchesRegularExpression('/<button\b[^>]*\bpopovertarget="([^"]+)"[^>]*\bpopovertargetaction="show"[^>]*>Open the dialog<\/button>/', $html, 'A visible button opens the popover.');
+    $this->assertMatchesRegularExpression('/<button\b[^>]*\bclass="modal-trigger__open button my-extra-class"/', $html, 'The configured button class is applied.');
+    $this->assertStringNotContainsString('modal-trigger__anchor', $html, 'No invisible anchor div is rendered.');
+    $this->assertStringNotContainsString('aria-haspopup', $html, 'No aria-haspopup attribute is added.');
+  }
+
+  /**
+   * Cooldown and permanent-dismiss settings are inert in 'button' mode.
+   *
+   * A stale value from an earlier 'delay'/'scroll' configuration of the same
+   * entity must not apply once the trigger mode is switched to 'button'.
+   */
+  public function testButtonModeIgnoresStaleCooldownSettings(): void {
+    $blockContent = $this->createModalTriggerBlockContent('button', 0, 7, TRUE, 'Open', NULL);
+    $html = $this->renderEntity($this->placeModalTriggerBlock($blockContent, 'Button mode title', FALSE));
+
+    $this->assertStringNotContainsString('data-modal-trigger-cooldown-days', $html, 'No cooldown data attribute is rendered.');
+    $this->assertStringNotContainsString('data-modal-trigger-dont-show-again', $html, 'No "Don\'t show again" control is rendered.');
   }
 
   /**

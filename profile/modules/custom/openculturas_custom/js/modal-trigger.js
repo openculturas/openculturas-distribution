@@ -301,16 +301,32 @@
           }
 
           const {
+            modalTriggerMode: mode,
             modalTriggerDismissKey: dismissKey,
             modalTriggerCooldownDays: cooldownDays,
           } = anchor.dataset;
 
-          const dismissal = readDismissal(dismissKey);
-          if (dismissal && dismissal.until > Date.now()) {
-            return;
+          // A button click never has a cooldown, so a dismissal left over
+          // from an earlier 'delay'/'scroll' configuration of this same
+          // entity must not suppress it.
+          if (mode !== 'button') {
+            const dismissal = readDismissal(dismissKey);
+            if (dismissal && dismissal.until > Date.now()) {
+              return;
+            }
           }
 
           watchCookieBanner(popover, attachTrigger(anchor, popover));
+
+          // The cookie consent UI always has priority over the popover.
+          // 'delay'/'scroll' already check this before calling
+          // showPopover(); a button's native popovertarget click has no such
+          // gate otherwise.
+          popover.addEventListener('beforetoggle', (event) => {
+            if (event.newState === 'open' && isCookieBannerVisible()) {
+              event.preventDefault();
+            }
+          });
 
           const dontShowAgainButton = popover.querySelector(
             '[data-modal-trigger-dont-show-again]',

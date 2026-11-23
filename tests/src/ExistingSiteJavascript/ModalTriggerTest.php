@@ -254,6 +254,63 @@ class ModalTriggerTest extends ExistingSiteJSTestBase {
   }
 
   /**
+   * Clicking the button trigger opens the popover, with no JS auto-open.
+   */
+  public function testButtonModeOpensOnClick(): void {
+    $popoverId = $this->visitPageWithModalTrigger($this->createModalTriggerBlockContent('button', 0, 0, FALSE, 'Open dialog'));
+    $this->assertFalse($this->isPopoverOpen($popoverId), 'The popover is closed before the click.');
+
+    $this->click(sprintf('[data-modal-trigger-popover="%s"]', $popoverId));
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens on click.');
+  }
+
+  /**
+   * A button-mode popover has no cooldown: a reload lets it reopen at once.
+   */
+  public function testButtonModeHasNoCooldown(): void {
+    $blockContent = $this->createModalTriggerBlockContent('button', 0, 0, FALSE, 'Open dialog');
+    $popoverId = $this->visitPageWithModalTrigger($blockContent);
+
+    $this->click(sprintf('[data-modal-trigger-popover="%s"]', $popoverId));
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens.');
+
+    $this->click(sprintf('#%s .modal-trigger__close', $popoverId));
+    $this->assertTrue($this->waitForPopoverState($popoverId, FALSE), 'The close button closes the popover.');
+    $this->getSession()->wait(2000);
+    $this->assertNull($this->getDismissal($blockContent), 'The close writes no dismissal.');
+
+    $this->getSession()->reload();
+    $reloadedPopover = $this->assertSession()->elementExists('css', 'dialog.modal-trigger__popover');
+    $reloadedPopoverId = $reloadedPopover->getAttribute('id');
+    $this->assertIsString($reloadedPopoverId);
+    $this->click(sprintf('[data-modal-trigger-popover="%s"]', $reloadedPopoverId));
+    $this->assertTrue($this->waitForPopoverState($reloadedPopoverId, TRUE), 'The popover still opens on click after a reload.');
+  }
+
+  /**
+   * The cookie UI blocks even a deliberate click on the button trigger.
+   */
+  public function testButtonModeBlockedByCookieBanner(): void {
+    // A page that cannot scroll shows the cookie banner at once.
+    $this->resizeWindow(1280, 4000);
+    $popoverId = $this->visitPageWithModalTriggers([
+      $this->createModalTriggerBlockContent('button', 0, 0, FALSE, 'Open dialog'),
+    ], FALSE)[0];
+
+    $this->assertTrue($this->getSession()->wait(5000, "document.querySelector('.cookiesjsr-banner--active') !== null"), 'The cookie banner shows.');
+    $this->click(sprintf('[data-modal-trigger-popover="%s"]', $popoverId));
+    $this->getSession()->wait(1000);
+    $this->assertFalse($this->isPopoverOpen($popoverId), 'The click does not open the popover while the cookie banner shows.');
+
+    $acceptButton = $this->assertSession()->elementExists('css', '.cookiesjsr-banner--active .cookiesjsr-btn.allowAll');
+    $acceptButton->click();
+    $this->assertTrue($this->getSession()->wait(5000, "document.querySelector('.cookiesjsr-banner--active') === null"), 'The cookie banner closes.');
+
+    $this->click(sprintf('[data-modal-trigger-popover="%s"]', $popoverId));
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'A click opens the popover once the cookie banner is gone.');
+  }
+
+  /**
    * Visits a new page that references the block_content, without cookie banner.
    *
    * @return string

@@ -95,8 +95,13 @@ class OpenculturasCustomModalTriggerHooks implements TrustedCallbackInterface {
     }
 
     $delay = $entity->hasField('field_modal_trigger_delay') ? (int) $entity->get('field_modal_trigger_delay')->value : 0;
-    $cooldownDays = $entity->hasField('field_modal_cooldown_days') ? (int) $entity->get('field_modal_cooldown_days')->value : 0;
-    $permanentDismiss = $entity->hasField('field_modal_permanent_dismiss') && (bool) $entity->get('field_modal_permanent_dismiss')->value;
+    // The cooldown and permanent-dismiss settings never apply to a button
+    // trigger: a deliberate click is always honored, even if the entity
+    // still carries a value from an earlier 'delay'/'scroll' configuration.
+    $cooldownDays = $triggerMode !== 'button' && $entity->hasField('field_modal_cooldown_days') ? (int) $entity->get('field_modal_cooldown_days')->value : 0;
+    $permanentDismiss = $triggerMode !== 'button' && $entity->hasField('field_modal_permanent_dismiss') && (bool) $entity->get('field_modal_permanent_dismiss')->value;
+    $buttonText = $triggerMode === 'button' && $entity->hasField('field_modal_button_text') ? (string) $entity->get('field_modal_button_text')->value : NULL;
+    $buttonClass = $triggerMode === 'button' && $entity->hasField('field_modal_button_class') ? (string) $entity->get('field_modal_button_class')->value : NULL;
 
     // Html::getUniqueId() only prevents duplicates within one request, but
     // the render cache keeps these IDs across requests.
@@ -109,6 +114,8 @@ class OpenculturasCustomModalTriggerHooks implements TrustedCallbackInterface {
       'dismiss_key' => $entity->uuid(),
       'cooldown_days' => $cooldownDays,
       'permanent_dismiss' => $permanentDismiss,
+      'button_text' => $buttonText,
+      'button_class' => $buttonClass,
       'bundle' => $entity->bundle(),
       'title' => NULL,
     ];
@@ -119,7 +126,7 @@ class OpenculturasCustomModalTriggerHooks implements TrustedCallbackInterface {
    * Returns the active modal-trigger mode of the entity.
    *
    * @return string|null
-   *   'delay' or 'scroll', or NULL if no mode is active.
+   *   'delay', 'scroll' or 'button', or NULL if no mode is active.
    */
   private function getActiveModalTriggerMode(BlockContentInterface $entity): ?string {
     if (!$entity->hasField('field_modal_trigger_mode')) {
@@ -127,7 +134,7 @@ class OpenculturasCustomModalTriggerHooks implements TrustedCallbackInterface {
     }
 
     $mode = $entity->get('field_modal_trigger_mode')->value;
-    return in_array($mode, ['delay', 'scroll'], TRUE) ? $mode : NULL;
+    return in_array($mode, ['delay', 'scroll', 'button'], TRUE) ? $mode : NULL;
   }
 
   /**
@@ -165,6 +172,8 @@ class OpenculturasCustomModalTriggerHooks implements TrustedCallbackInterface {
       '#dismiss_key' => $settings['dismiss_key'],
       '#cooldown_days' => $settings['cooldown_days'],
       '#permanent_dismiss' => $settings['permanent_dismiss'],
+      '#button_text' => $settings['button_text'],
+      '#button_class' => $settings['button_class'],
       '#bundle' => $settings['bundle'],
       '#title' => $settings['title'],
       '#content' => $content,
