@@ -136,7 +136,7 @@ class OpenculturasCustomLeafletHooks {
       try {
         $property = new \ReflectionProperty($proximityFilter, 'sourcePlugin');
       }
-      catch (\Throwable) {
+      catch (\ReflectionException) {
         return;
       }
 

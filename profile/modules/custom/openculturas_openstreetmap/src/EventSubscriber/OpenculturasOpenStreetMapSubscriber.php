@@ -43,13 +43,7 @@ final readonly class OpenculturasOpenStreetMapSubscriber implements EventSubscri
   public function onWizardLoadValues(WizardEvent $wizardEvent): void {
     $node_id = $this->request_stack->getMainRequest()?->query->get('node_id');
     if (is_numeric($node_id)) {
-      $node = NULL;
-      /** @var \Drupal\node\NodeInterface|null $node */
-      try {
-        $node = $this->entity_type_manager->getStorage('node')->load((int) $node_id);
-      }
-      catch (\Throwable) {
-      }
+      $node = $this->entity_type_manager->getStorage('node')->load((int) $node_id);
 
       if ($node instanceof NodeInterface) {
         $values = $wizardEvent->getValues();

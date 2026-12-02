@@ -20,6 +20,7 @@ use Drupal\openculturas_openstreetmap\Form\OSM\SyncOperation;
 use Drupal\openculturas_openstreetmap\OpenStreetMap\ApiClient;
 use Drupal\openculturas_openstreetmap\Plugin\Field\FieldType\OsmIdItem;
 use Psr\Log\LoggerInterface;
+use Spatie\OpeningHours\Exceptions\Exception as OpeningHoursException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Ujamii\OsmOpeningHours\OsmStringToOpeningHoursConverter;
 use function array_merge;
@@ -304,35 +305,14 @@ final class OSMIDDefaultWidget extends WidgetBase {
         $field_parents = $form['field_office_hours']['widget']['#parents'];
         /** @var array $field_user_input */
         $field_user_input = NestedArray::getValue($user_input, $field_parents);
-        $field_value = [];
-        try {
-          $hours = OsmStringToOpeningHoursConverter::openingHoursFromOsmString($extra_tags->opening_hours);
-          /** @var array<string, \Spatie\OpeningHours\OpeningHoursForDay> $opening_hours_for_week */
-          $opening_hours_for_week = $hours->forWeek();
-          foreach ($opening_hours_for_week as $day => $openingHoursForDay) {
-            // Will return 0 for Sunday through to 6 for Saturday.
-            $value = ['day' => date('w', (int) strtotime((string) $day))];
-            /** @var \Spatie\OpeningHours\TimeRange $current */
-            foreach ($openingHoursForDay->getIterator() as $current) {
-              $value['starthours'] = ['time' => (string) $current->start()];
-              $value['endhours'] = ['time' => (string) $current->end()];
-            }
-
-            $field_value[] = $value;
-            // Each day has a hidden a slot value. 7 Days -> 14 items.
-            $value['starthours']['time'] = '';
-            $value['endhours']['time'] = '';
-            $field_value[] = $value;
-          }
-
+        $field_value = self::officeHoursFromOsmString($extra_tags->opening_hours);
+        if ($field_value !== NULL) {
           $field_user_input['office_hours'][0]['value'] = $field_value;
           NestedArray::setValue($user_input, $field_parents, $field_user_input);
         }
-        catch (\Throwable) {
-        }
       }
 
-      unset($field_parents, $field_user_input, $field_value, $value, $day, $hours, $openingHoursForDay);
+      unset($field_parents, $field_user_input, $field_value);
 
       $values = [];
       if (isset($extra_tags->wheelchair) && in_array('field_a11y_wheelchair', $osm_rebuild_list_array)) {
@@ -461,6 +441,42 @@ final class OSMIDDefaultWidget extends WidgetBase {
 
   protected function lockWidget(): bool {
     return !$this->apiClient->canPush();
+  }
+
+  /**
+   * Converts an OSM opening_hours string into office_hours widget values.
+   *
+   * @return array<int, array<string, mixed>>|null
+   *   The widget values, or NULL if the string cannot be parsed.
+   */
+  private static function officeHoursFromOsmString(string $osmOpeningHours): ?array {
+    try {
+      $hours = OsmStringToOpeningHoursConverter::openingHoursFromOsmString($osmOpeningHours);
+    }
+    catch (\RuntimeException | OpeningHoursException) {
+      return NULL;
+    }
+
+    $field_value = [];
+    /** @var array<string, \Spatie\OpeningHours\OpeningHoursForDay> $opening_hours_for_week */
+    $opening_hours_for_week = $hours->forWeek();
+    foreach ($opening_hours_for_week as $day => $openingHoursForDay) {
+      // Will return 0 for Sunday through to 6 for Saturday.
+      $value = ['day' => date('w', (int) strtotime((string) $day))];
+      /** @var \Spatie\OpeningHours\TimeRange $current */
+      foreach ($openingHoursForDay->getIterator() as $current) {
+        $value['starthours'] = ['time' => (string) $current->start()];
+        $value['endhours'] = ['time' => (string) $current->end()];
+      }
+
+      $field_value[] = $value;
+      // Each day has a hidden a slot value. 7 Days -> 14 items.
+      $value['starthours']['time'] = '';
+      $value['endhours']['time'] = '';
+      $field_value[] = $value;
+    }
+
+    return $field_value;
   }
 
 }

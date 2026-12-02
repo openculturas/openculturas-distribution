@@ -8,9 +8,11 @@ use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\State\StateInterface;
 use Drupal\Core\Utility\Error;
+use Drupal\oauth2_client\Exception\InvalidOauth2ClientException;
 use Drupal\oauth2_client\Plugin\Oauth2Client\Oauth2ClientPluginInterface;
 use Drupal\oauth2_client\Service\Oauth2ClientServiceInterface;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\GuzzleException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use function assert;
@@ -86,7 +88,7 @@ final class ApiClient {
       try {
         $client = $this->oauth2Client->getClient($pluginId);
       }
-      catch (\Throwable) {
+      catch (InvalidOauth2ClientException) {
       }
 
       // Plugin is valid and client enabled.
@@ -103,7 +105,7 @@ final class ApiClient {
       try {
         $client = $this->oauth2Client->getClient($pluginId);
       }
-      catch (\Throwable) {
+      catch (InvalidOauth2ClientException) {
       }
 
       // Plugin is valid and client enabled.
@@ -178,8 +180,8 @@ final class ApiClient {
     try {
       $response = $this->httpClient->request('PUT', str_replace('#id', $changeSetId, $url), ['headers' => $this->headers()]);
     }
-    catch (\Throwable $throwable) {
-      Error::logException($this->logger, $throwable);
+    catch (GuzzleException $guzzleException) {
+      Error::logException($this->logger, $guzzleException);
       return FALSE;
     }
 
@@ -209,8 +211,8 @@ final class ApiClient {
     try {
       $response = $this->httpClient->request('GET', $url, ['headers' => $this->headers()]);
     }
-    catch (\Throwable $throwable) {
-      Error::logException($this->logger, $throwable);
+    catch (GuzzleException $guzzleException) {
+      Error::logException($this->logger, $guzzleException);
       return NULL;
     }
 

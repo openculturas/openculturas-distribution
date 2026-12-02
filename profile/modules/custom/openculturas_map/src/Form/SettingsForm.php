@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\openculturas_map\Form;
 
+use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
@@ -307,7 +308,7 @@ final class SettingsForm extends ConfigFormBase {
       try {
         $savedFile = $this->fileRepository->move($uploadedFile, $destination, FileExists::Replace);
       }
-      catch (\Throwable $exception) {
+      catch (FileException | EntityStorageException $exception) {
         $form_state->setErrorByName($nameOfUploadField, $exception->getMessage());
         return;
       }

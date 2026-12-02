@@ -232,12 +232,9 @@ function openculturas_post_update_image_style_teaser_big_increase_size(): string
   /** @var \Drupal\image\ImageStyleInterface|null $imageStyle */
   $imageStyle = $imageStyleStorage->loadOverrideFree('teaser_big');
   if ($imageStyle) {
-    try {
-      $effect = $imageStyle->getEffect('418ab1de-49cf-4bc4-a560-fe9245ae3070');
-    }
-    catch (\Throwable) {
-      $effect = NULL;
-    }
+    $effectId = '418ab1de-49cf-4bc4-a560-fe9245ae3070';
+    $effects = $imageStyle->getEffects();
+    $effect = $effects->has($effectId) ? $effects->get($effectId) : NULL;
 
     if ($effect instanceof ImageEffectInterface) {
       /** @var array{data:array<?string,string|int>}  $configuration */
