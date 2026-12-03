@@ -327,7 +327,7 @@ function openculturas_post_update_3_0(): string {
     // Changed swiffy_slider_permalink.
     'core.entity_view_display.paragraph.text_slider.slider_multiple',
 
-    // group_editorial field group closed by default.
+    // Compact wrapper paragraph form displays.
     'core.entity_form_display.paragraph.wrapper_section.default',
     'core.entity_form_display.paragraph.teaser_wrapper.default',
   ];
@@ -1276,4 +1276,95 @@ function _openculturas_post_update_add_target_bundle(string $fieldConfigId, stri
 
   $field->setSettings($settings);
   $field->save();
+}
+
+/**
+ * Stops auto-expanding nested paragraphs when a new paragraph is added.
+ */
+function openculturas_post_update_paragraphs_widget_edit_mode(): string {
+  /** @var \Drupal\update_helper\UpdateLogger $logger */
+  $logger = \Drupal::service('update_helper.logger');
+  $displayStorage = \Drupal::entityTypeManager()->getStorage('entity_form_display');
+
+  $fieldNamesByDisplay = [
+    'node.article.default' => 'field_content_paragraphs',
+    'node.faq.default' => 'field_content_paragraphs',
+    'node.page.default' => 'field_content_paragraphs',
+  ];
+  foreach ($fieldNamesByDisplay as $displayId => $fieldName) {
+    /** @var \Drupal\Core\Entity\Display\EntityFormDisplayInterface|null $display */
+    $display = $displayStorage->load($displayId);
+    if (!$display instanceof EntityFormDisplayInterface) {
+      $logger->notice(sprintf('SKIPPED. Display %s not found.', $displayId));
+      continue;
+    }
+
+    $component = $display->getComponent($fieldName);
+    if ($component === NULL) {
+      $logger->notice(sprintf('SKIPPED. Component %s not found in %s display.', $fieldName, $displayId));
+      continue;
+    }
+
+    $editMode = $component['settings']['edit_mode'] ?? NULL;
+    if ($editMode === 'closed') {
+      $logger->notice(sprintf('SKIPPED. %s edit_mode in %s display is already closed.', $fieldName, $displayId));
+      continue;
+    }
+
+    if ($editMode !== 'closed_expand_nested') {
+      $logger->notice(sprintf('SKIPPED. %s edit_mode in %s display has been customized.', $fieldName, $displayId));
+      continue;
+    }
+
+    $component['settings']['edit_mode'] = 'closed';
+    $display->setComponent($fieldName, $component)->save();
+    $logger->info(sprintf('Set %s edit_mode to closed in %s display.', $fieldName, $displayId));
+  }
+
+  return $logger->output();
+}
+
+/**
+ * Opens the editorial field group by default on wrapper/teaser paragraphs.
+ */
+function openculturas_post_update_paragraphs_wrapper_group_open(): string {
+  /** @var \Drupal\update_helper\UpdateLogger $logger */
+  $logger = \Drupal::service('update_helper.logger');
+  $displayStorage = \Drupal::entityTypeManager()->getStorage('entity_form_display');
+
+  $groupNamesByDisplay = [
+    'paragraph.teaser_wrapper.default' => 'group_editorial',
+    'paragraph.wrapper_section.default' => 'group_editorial',
+  ];
+  foreach ($groupNamesByDisplay as $displayId => $groupName) {
+    /** @var \Drupal\Core\Entity\Display\EntityFormDisplayInterface|null $display */
+    $display = $displayStorage->load($displayId);
+    if (!$display instanceof EntityFormDisplayInterface) {
+      $logger->notice(sprintf('SKIPPED. Display %s not found.', $displayId));
+      continue;
+    }
+
+    $groupSettings = $display->getThirdPartySetting('field_group', $groupName);
+    if ($groupSettings === NULL) {
+      $logger->notice(sprintf('SKIPPED. Field group %s not found in %s display.', $groupName, $displayId));
+      continue;
+    }
+
+    $open = $groupSettings['format_settings']['open'] ?? NULL;
+    if ($open === TRUE) {
+      $logger->notice(sprintf('SKIPPED. %s in %s display is already open.', $groupName, $displayId));
+      continue;
+    }
+
+    if ($open !== FALSE) {
+      $logger->notice(sprintf('SKIPPED. %s in %s display has been customized.', $groupName, $displayId));
+      continue;
+    }
+
+    $groupSettings['format_settings']['open'] = TRUE;
+    $display->setThirdPartySetting('field_group', $groupName, $groupSettings)->save();
+    $logger->info(sprintf('Opened %s by default in %s display.', $groupName, $displayId));
+  }
+
+  return $logger->output();
 }
