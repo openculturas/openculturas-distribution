@@ -290,7 +290,7 @@ rector dry-run:
     PHP_CLI_SERVER_WORKERS: 4
     SITE_SETUP_SCRIPT: .gitlab/ci-import-database.sh
   services:
-    - mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    - mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
   script:
     - composer install --ansi --no-interaction --no-progress
     - bash "${SITE_SETUP_SCRIPT}"
@@ -364,7 +364,7 @@ rector dry-run:
     # Same Chrome options as in .ddev/config.selenium-standalone-chrome.yaml.
     DTT_MINK_DRIVER_ARGS: '["chrome", {"browserName":"chrome","goog:chromeOptions":{"w3c":true,"args":["--disable-dev-shm-usage","--disable-gpu","--headless","--dns-prefetch-disable","--disable-features=DeferRendererTasksAfterInput"]}}, "http://selenium-chrome:4444/wd/hub"]'
   services:
-    - mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    - mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
     # Same image as SELENIUM_CHROME_DOCKER_IMAGE in .ddev/.env.selenium-chrome.
     # Renovate updates both in one merge request.
     - name: selenium/standalone-chromium:156.0@sha256:63b48b7cfab51ae3604bd11f83d62146961f707bebbce4f98ac542e0be29b645
