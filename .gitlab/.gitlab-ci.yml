@@ -28,7 +28,7 @@ variables:
 
 renovate:update-artifacts:
   extends: .renovate:update-artifacts
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.279931@sha256:b7b1f9964895a5659c3db808efda714e39d2338d6afd7fd9091cebf07e977e31
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.280819@sha256:d4722bc799008310ad1ce9116cccf3dbc2e218097b92f8e54b10b45df71c88a3
   before_script:
     - mkdir --parents --verbose /app/code
     - rsync --archive --exclude=.composer --exclude=.npm . /app/code
@@ -54,7 +54,7 @@ renovate:update-artifacts:
     - if: '($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH =~ $RENOVATE_BRANCH_PREFIX_PATTERN)'
 
 .composer:
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.279931@sha256:b7b1f9964895a5659c3db808efda714e39d2338d6afd7fd9091cebf07e977e31
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.280819@sha256:d4722bc799008310ad1ce9116cccf3dbc2e218097b92f8e54b10b45df71c88a3
   stage: validate
   variables:
     COMPOSER_EXIT_ON_PATCH_FAILURE: 1
@@ -179,7 +179,7 @@ rector dry-run:
           - "**/*.{scss,css,js}"
 
 .npm:
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.279931@sha256:b7b1f9964895a5659c3db808efda714e39d2338d6afd7fd9091cebf07e977e31
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.280819@sha256:d4722bc799008310ad1ce9116cccf3dbc2e218097b92f8e54b10b45df71c88a3
   stage: validate
   extends: .validate_rules_npm
   needs:
@@ -257,7 +257,7 @@ rector dry-run:
 
 build:artifacts:
   extends: .build:artifacts
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.279931@sha256:b7b1f9964895a5659c3db808efda714e39d2338d6afd7fd9091cebf07e977e31
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.280819@sha256:d4722bc799008310ad1ce9116cccf3dbc2e218097b92f8e54b10b45df71c88a3
   rules:
     # The prelive deployment needs the artifacts.
     - if: $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_REF_NAME != $PRELIVE_BRANCH_NAME
@@ -318,7 +318,7 @@ database:snapshot:
     - if: $DB_CREATE_SNAPSHOT
 
 🔍 npm audit:
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.279931@sha256:b7b1f9964895a5659c3db808efda714e39d2338d6afd7fd9091cebf07e977e31
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.4:v7.0.280819@sha256:d4722bc799008310ad1ce9116cccf3dbc2e218097b92f8e54b10b45df71c88a3
   stage: cronjobs
   needs: []
   script:
