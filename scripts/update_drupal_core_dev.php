@@ -56,6 +56,8 @@ try {
     'micheh/phpcs-gitlab',
     // Not used by this project.
     'composer/composer',
+    'open-telemetry/exporter-otlp',
+    'open-telemetry/sdk',
     // Required by other packages already.
     'justinrainbow/json-schema',
     'php-http/guzzle7-adapter',
