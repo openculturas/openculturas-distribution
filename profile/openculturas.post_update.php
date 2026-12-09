@@ -1006,3 +1006,39 @@ function openculturas_post_update_revert_gin_theme_overrides_7(): string {
   ];
   return _openculturas_post_update_import_or_revert_config($full_config_names, TRUE);
 }
+
+/**
+ * Hides untranslatable fields on translation forms of all teaser and member paragraphs.
+ */
+function openculturas_post_update_paragraph_untranslatable_fields_hide(): string {
+  // Content moderation saves the paragraphs of a moderated node as pending
+  // revisions. Without this setting, a change to an untranslatable field of
+  // such a paragraph fails with the error "Non-translatable fields can only
+  // be changed when updating the current revision".
+  /** @var \Drupal\update_helper\UpdateLogger $logger */
+  $logger = \Drupal::service('update_helper.logger');
+  if (!\Drupal::moduleHandler()->moduleExists('content_translation')) {
+    $logger->notice('SKIPPED. Content Translation is not installed.');
+    return $logger->output();
+  }
+
+  $translationManager = \Drupal::service('content_translation.manager');
+  foreach (['member', 'teaser_external', 'teaser_node', 'teaser_term'] as $bundle) {
+    if (!$translationManager->isEnabled('paragraph', $bundle)) {
+      $logger->notice(sprintf('SKIPPED. Translation of %s paragraphs is not enabled.', $bundle));
+      continue;
+    }
+
+    $settings = $translationManager->getBundleTranslationSettings('paragraph', $bundle);
+    if (!empty($settings['untranslatable_fields_hide'])) {
+      $logger->notice(sprintf('SKIPPED. %s paragraphs already hide untranslatable fields.', $bundle));
+      continue;
+    }
+
+    $settings['untranslatable_fields_hide'] = '1';
+    $translationManager->setBundleTranslationSettings('paragraph', $bundle, $settings);
+    $logger->info(sprintf('%s paragraphs now hide untranslatable fields on translation forms.', $bundle));
+  }
+
+  return $logger->output();
+}
