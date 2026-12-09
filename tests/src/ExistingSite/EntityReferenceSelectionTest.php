@@ -152,6 +152,7 @@ class EntityReferenceSelectionTest extends ExistingSiteBase {
     $edit_form_path = $host->toUrl('edit-form')->toString();
     $this->drupalGet($host->toUrl('edit-form', ['query' => ['destination' => self::DESTINATION]]));
     $this->assertSession()->statusCodeEquals(200);
+    $this->openTopLevelParagraphs();
     $this->submitForm([], 'Save');
     // A validation error renders the edit form again, a save redirects.
     $path = (string) parse_url($this->getSession()->getCurrentUrl(), PHP_URL_PATH);
@@ -161,6 +162,34 @@ class EntityReferenceSelectionTest extends ExistingSiteBase {
 
     $elements = $this->getSession()->getPage()->findAll('css', '[role="alert"], .messages--error');
     return implode(' ', array_map(static fn (NodeElement $element): string => trim($element->getText()), $elements));
+  }
+
+  /**
+   * Opens every closed paragraph of the node's own paragraph fields.
+   *
+   * Paragraphs validates a closed paragraph on save, but not the paragraphs
+   * nested in it. A nested paragraph is only validated when the widget of its
+   * field is built, which needs an open parent paragraph. For example, the
+   * term teaser inside a closed teaser wrapper is not validated.
+   *
+   * @see \Drupal\paragraphs\Plugin\Field\FieldWidget\ParagraphsWidget::massageFormValues()
+   */
+  private function openTopLevelParagraphs(): void {
+    // Every press rebuilds the form and turns the button into a collapse
+    // button, so search again after each press.
+    for ($pressed = 0; $pressed < 10; $pressed++) {
+      $button = NULL;
+      foreach ($this->getSession()->getPage()->findAll('css', 'input[type="submit"][name$="_edit"]') as $candidate) {
+        if (preg_match('/^[a-z0-9_]+?_\d+_edit$/', (string) $candidate->getAttribute('name')) === 1 && !str_contains((string) $candidate->getAttribute('name'), '_subform_')) {
+          $button = $candidate;
+          break;
+        }
+      }
+      if ($button === NULL) {
+        return;
+      }
+      $button->press();
+    }
   }
 
   /**
