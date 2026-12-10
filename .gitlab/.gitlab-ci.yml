@@ -24,7 +24,7 @@ variables:
   CLOUDRON_DB_SOURCE: 'gitrepo'
 
 .composer:
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.3:v7.0.282040@sha256:b9469614aa985b90f02b75f66fe352530005242db72599534fa0355636e9456e
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.3:v7.0.282430@sha256:113a4095300c23d13bb57f852e1d24ad665d6bc1251a207534bd68399066fd0a
   stage: validate
   variables:
     COMPOSER_EXIT_ON_PATCH_FAILURE: 1
@@ -163,7 +163,7 @@ rector dry-run:
           - "**/*.{scss,css,js}"
 
 .npm:
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.3:v7.0.282040@sha256:b9469614aa985b90f02b75f66fe352530005242db72599534fa0355636e9456e
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.3:v7.0.282430@sha256:113a4095300c23d13bb57f852e1d24ad665d6bc1251a207534bd68399066fd0a
   stage: validate
   extends: .validate_rules_npm
   needs:
@@ -237,7 +237,7 @@ rector dry-run:
 
 build:artifacts:
   extends: .build:artifacts
-  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.3:v7.0.282040@sha256:b9469614aa985b90f02b75f66fe352530005242db72599534fa0355636e9456e
+  image: registry.gzevd.de/safeserver/cloudron-base/sdk/php-8.3:v7.0.282430@sha256:113a4095300c23d13bb57f852e1d24ad665d6bc1251a207534bd68399066fd0a
   rules:
     # The prelive deployment needs the artifacts.
     - if: $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_REF_NAME != $PRELIVE_BRANCH_NAME
