@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\openculturas_custom\Plugin\field_group\FieldGroupFormatter;
 
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Utility\Token;
 use Drupal\field_group\Plugin\field_group\FieldGroupFormatter\Details;
@@ -49,8 +50,8 @@ final class SubDetails extends Details implements ContainerFactoryPluginInterfac
    * {@inheritdoc}
    */
   #[\Override]
-  public function settingsForm(): array {
-    $form = parent::settingsForm();
+  public function settingsForm(array $form, FormStateInterface $form_state): array {
+    $form = parent::settingsForm($form, $form_state);
     if ($this->moduleHandler->moduleExists('token')) {
       $form['name_pattern_help'] = [
         '#type' => 'container',
