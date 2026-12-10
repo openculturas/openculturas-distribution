@@ -65,6 +65,12 @@ final class TemplateOriginsAcceptCommand extends Command {
     $lock = $this->templateOrigins->readLock();
     $accepted = 0;
     foreach ($themes as $theme) {
+      $duplicates = $this->templateOrigins->duplicateTemplates($theme);
+      if ($duplicates !== []) {
+        $io->error(sprintf('Theme "%s" has duplicate template names: %s. The theme registry uses one of them depending on the file system order, so the accepted state would differ between machines. Give every template a unique file name first.', $theme, implode(', ', array_merge(...array_values($duplicates)))));
+        return self::INVALID;
+      }
+
       $current = $this->templateOrigins->currentState($theme);
       $locked = $lock[$theme] ?? [];
       $unknown = array_diff($templates, array_keys($current), array_keys($locked));

@@ -66,10 +66,20 @@ final class TemplateOriginsCheckCommand extends Command {
     $lock = $this->templateOrigins->readLock();
 
     $rows = [];
+    $hasDuplicates = FALSE;
     foreach ($themes as $theme) {
+      $duplicates = $this->duplicateRows($theme);
+      $hasDuplicates = $hasDuplicates || $duplicates !== [];
+      $rows = [...$rows, ...$duplicates];
       $current = $this->templateOrigins->currentState($theme);
       $accepted = $lock[$theme] ?? [];
       foreach (array_unique([...array_keys($current), ...array_keys($accepted)]) as $template) {
+        // The origin of a duplicate depends on the file system order, so a
+        // comparison would give different results on different machines.
+        if (in_array($template, array_column($duplicates, 2), TRUE)) {
+          continue;
+        }
+
         $finding = $this->compare($current[$template] ?? NULL, $accepted[$template] ?? NULL);
         if ($finding !== NULL) {
           $rows[] = [$finding[0], $theme, $template, $finding[1]];
@@ -84,12 +94,34 @@ final class TemplateOriginsCheckCommand extends Command {
 
     usort($rows, static fn(array $a, array $b): int => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
     $io->table(['Level', 'Theme', 'Template', 'Finding'], $rows);
+    if ($hasDuplicates) {
+      $io->note('Give every template of a theme a unique file name first. ' . TemplateOriginsAcceptCommand::NAME . ' refuses themes with duplicate template names.');
+    }
+
     $io->note([
       'Review each template against its origin. Then accept the current state:',
       TemplateOriginsAcceptCommand::NAME . ' <theme> --template=<template>',
     ]);
 
     return in_array('error', array_column($rows, 0), TRUE) ? self::ERROR : self::WARNING;
+  }
+
+  /**
+   * Reports templates of a theme that share their file name with another one.
+   *
+   * @return list<array{0: 'error', 1: string, 2: string, 3: string}>
+   *   Table rows: level, theme, template, finding.
+   */
+  private function duplicateRows(string $theme): array {
+    $rows = [];
+    foreach ($this->templateOrigins->duplicateTemplates($theme) as $paths) {
+      foreach ($paths as $template) {
+        $others = array_values(array_diff($paths, [$template]));
+        $rows[] = ['error', $theme, $template, sprintf('Duplicate template name, also at %s. The theme registry uses one of them depending on the file system order.', implode(', ', $others))];
+      }
+    }
+
+    return $rows;
   }
 
   /**

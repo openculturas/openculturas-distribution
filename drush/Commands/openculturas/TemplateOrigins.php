@@ -87,6 +87,47 @@ final readonly class TemplateOrigins {
   }
 
   /**
+   * Returns the template file names that occur more than once in a theme.
+   *
+   * The theme registry finds templates by file name only. Of two templates
+   * with the same file name it uses the one that readdir() returns last. That
+   * order depends on the file system, so the same code base can use a
+   * different template on another machine.
+   *
+   * @return array<string, list<string>>
+   *   Template paths relative to the theme directory, keyed by file name.
+   */
+  public function duplicateTemplates(string $theme): array {
+    $themePath = $this->extensionList('extension.list.theme')->getPath($theme);
+    return self::duplicateFileNames($this->templateFiles($themePath));
+  }
+
+  /**
+   * Groups template paths whose file name occurs more than once.
+   *
+   * @param list<string> $templates
+   *   Template paths.
+   *
+   * @return array<string, list<string>>
+   *   Sorted template paths keyed by file name. Only file names with more than
+   *   one path.
+   */
+  public static function duplicateFileNames(array $templates): array {
+    $pathsByFileName = [];
+    foreach ($templates as $template) {
+      $pathsByFileName[basename($template)][] = $template;
+    }
+
+    $duplicates = array_filter($pathsByFileName, static fn(array $paths): bool => count($paths) > 1);
+    foreach ($duplicates as &$paths) {
+      sort($paths);
+    }
+
+    ksort($duplicates);
+    return $duplicates;
+  }
+
+  /**
    * Returns the SHA-256 hash of a file, or NULL if it does not exist.
    */
   public function hash(string $path): ?string {
