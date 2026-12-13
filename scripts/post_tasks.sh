@@ -23,14 +23,14 @@ _drush() {
 main() {
   DOCROOT="${__DIR__}/../web"
   cd "$DOCROOT"
-  if [[ -n ${CLOUDRON:-} ]]; then
+  if [[ ${CLOUDRON:-} == 1 ]]; then
     mkdir -p /app/data/private
     mkdir -p /app/data/files/translations
     chown -R www-data:www-data /app/data
   fi
   _drush locale:import de profiles/contrib/openculturas-profile/modules/custom/openculturas_custom/translations/de.po
   _drush deploy
-  if [[ -n ${CLOUDRON:-} ]]; then
+  if [[ ${CLOUDRON:-} == 1 ]]; then
     chown -R www-data:www-data /app/data
   fi
 }
