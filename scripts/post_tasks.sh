@@ -34,7 +34,7 @@ module_enabled() {
 main() {
   DOCROOT="${__DIR__}/../web"
   cd "$DOCROOT"
-  if [[ -n ${CLOUDRON:-} ]]; then
+  if [[ ${CLOUDRON:-} == 1 ]]; then
     mkdir -p /app/data/private
     mkdir -p /app/data/files/translations
     chown -R www-data:www-data /app/data
@@ -44,7 +44,7 @@ main() {
   if module_enabled openculturas_responsive_images; then
     _drush openculturas-responsive-images:migrate-crops
   fi
-  if [[ -n ${CLOUDRON:-} ]]; then
+  if [[ ${CLOUDRON:-} == 1 ]]; then
     chown -R www-data:www-data /app/data
   fi
 }
