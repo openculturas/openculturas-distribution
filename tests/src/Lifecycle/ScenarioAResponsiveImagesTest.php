@@ -333,7 +333,7 @@ final class ScenarioAResponsiveImagesTest extends LifecycleBase {
     // SharedConfigSwitcher promises that "revert only touches config that
     // still holds this module's values".
     $this->assertPhasesMatch('A4', 'S2', [], [
-      'data/crop_field_data.txt' => 'the duplicates the migration created stay: they are content, and hook_uninstall() removes them later as the module\'s own crops',
+      'data/crop_field_data.txt' => "the duplicates the migration created stay: they are content, and hook_uninstall() removes them later as the module's own crops",
       'data/state.txt' => 'the migration history is remembered until the module is uninstalled; hook_install() documents no reverts of it either',
     ]);
   }
@@ -385,7 +385,7 @@ final class ScenarioAResponsiveImagesTest extends LifecycleBase {
       $this->assertNotContains(
         $row['type'],
         CropMigrator::OWN_CROP_TYPES,
-        'hook_uninstall() deletes every crop of the module\'s own crop types.',
+        "hook_uninstall() deletes every crop of the module's own crop types.",
       );
     }
     $this->assertSame(

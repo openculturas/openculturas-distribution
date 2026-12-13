@@ -152,7 +152,7 @@ abstract class LifecycleBase extends ExistingSiteBase {
     $moduleHandler = \Drupal::moduleHandler();
     $installed = array_values(array_filter(
       self::MODULES_UNDER_TEST,
-      static fn (string $module): bool => $moduleHandler->moduleExists($module),
+      $moduleHandler->moduleExists(...),
     ));
     sort($installed);
     return $installed;

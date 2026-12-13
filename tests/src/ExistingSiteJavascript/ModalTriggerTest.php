@@ -21,7 +21,7 @@ class ModalTriggerTest extends ExistingSiteJSTestBase {
   /**
    * The scroll floor of the modal-trigger script: cookiesjsr scrollLimit + 1.
    */
-  private const SCROLL_FLOOR = 251;
+  private const int SCROLL_FLOOR = 251;
 
   /**
    * The browser window size before a test resized it.
@@ -41,7 +41,7 @@ class ModalTriggerTest extends ExistingSiteJSTestBase {
     }
     // Remove the consent cookie and the stored dismissals.
     $this->getSession()->executeScript('window.localStorage.clear();');
-    $this->getSession()->setCookie('cookiesjsr', NULL);
+    $this->getSession()->setCookie('cookiesjsr');
     parent::tearDown();
   }
 
@@ -49,12 +49,10 @@ class ModalTriggerTest extends ExistingSiteJSTestBase {
    * Resizes the browser window and restores the old size after the test.
    */
   private function resizeWindow(int $width, int $height): void {
-    if ($this->originalWindowSize === NULL) {
-      $this->originalWindowSize = [
-        'width' => (int) $this->getSession()->evaluateScript('window.outerWidth'),
-        'height' => (int) $this->getSession()->evaluateScript('window.outerHeight'),
-      ];
-    }
+    $this->originalWindowSize ??= [
+      'width' => (int) $this->getSession()->evaluateScript('window.outerWidth'),
+      'height' => (int) $this->getSession()->evaluateScript('window.outerHeight'),
+    ];
     $this->getSession()->resizeWindow($width, $height);
   }
 

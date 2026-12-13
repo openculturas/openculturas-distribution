@@ -32,7 +32,7 @@ abstract class ExistingSitePerformanceBase extends OriginExistingSitePerformance
   protected function setUp(): void {
     // Drupal reads settings.php during parent::setUp(), so the marker file
     // must exist before.
-    touch(self::markerFilePath());
+    touch($this->markerFilePath());
     parent::setUp();
     if (!\Drupal::moduleHandler()->moduleExists('performance_test')) {
       \Drupal::service('module_installer')->install(['performance_test']);
@@ -52,7 +52,7 @@ abstract class ExistingSitePerformanceBase extends OriginExistingSitePerformance
     parent::tearDown();
     // Remove the marker file only after the uninstall. Without the setting
     // extension_discovery_scan_tests, Drupal cannot find the installed module.
-    unlink(self::markerFilePath());
+    unlink($this->markerFilePath());
   }
 
   /**
@@ -94,8 +94,8 @@ abstract class ExistingSitePerformanceBase extends OriginExistingSitePerformance
   /**
    * Returns the path of the marker file that settings.php checks.
    */
-  private static function markerFilePath(): string {
-    return dirname(__DIR__) . '/.performance-test-running';
+  private function markerFilePath(): string {
+    return __DIR__ . '/../.performance-test-running';
   }
 
 }

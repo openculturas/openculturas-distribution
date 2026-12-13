@@ -28,6 +28,7 @@ use Drupal\openculturas_responsive_images\SharedConfigSwitcher;
 final class ScenarioCCombinedModulesTest extends LifecycleBase {
 
   private const string RESPONSIVE_IMAGES = 'openculturas_responsive_images';
+
   private const string ENTITY_POPOVER = 'openculturas_entity_popover';
 
   /**
@@ -141,7 +142,7 @@ final class ScenarioCCombinedModulesTest extends LifecycleBase {
         'gallery_big',
         $component['settings']['view_mode'] ?? NULL,
         sprintf(
-          '%s kept the responsive images module\'s view mode switch. A popover installation must not revert it.',
+          "%s kept the responsive images module's view mode switch. A popover installation must not revert it.",
           $displayId,
         ),
       );

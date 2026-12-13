@@ -107,8 +107,8 @@ final class ConfigurationNormaliser {
     try {
       $data = Yaml::decode($contents);
     }
-    catch (\InvalidArgumentException $exception) {
-      throw new \RuntimeException(sprintf('The file %s is not valid YAML: %s', $path, $exception->getMessage()), 0, $exception);
+    catch (\InvalidArgumentException $invalidArgumentException) {
+      throw new \RuntimeException(sprintf('The file %s is not valid YAML: %s', $path, $invalidArgumentException->getMessage()), 0, $invalidArgumentException);
     }
 
     if (!is_array($data)) {

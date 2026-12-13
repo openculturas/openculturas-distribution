@@ -58,6 +58,7 @@ final class UnsharePeopleParagraphsTest extends ExistingSiteBase {
     // again, as before the date was created.
     $storage = \Drupal::entityTypeManager()->getStorage('paragraph');
     $storage->resetCache([$member_id]);
+
     $shared = $storage->load($member_id);
     $this->assertInstanceOf(ParagraphInterface::class, $shared);
     $shared->setParentEntity($event, 'field_people_reference');
@@ -73,6 +74,7 @@ final class UnsharePeopleParagraphsTest extends ExistingSiteBase {
 
     $node_storage = \Drupal::entityTypeManager()->getStorage('node');
     $node_storage->resetCache([$date_id, $event_id]);
+
     $date = $node_storage->load($date_id);
     $event = $node_storage->load($event_id);
     $this->assertInstanceOf(NodeInterface::class, $date);

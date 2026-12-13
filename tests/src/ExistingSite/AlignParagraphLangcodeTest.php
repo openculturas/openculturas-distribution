@@ -31,6 +31,7 @@ final class AlignParagraphLangcodeTest extends ExistingSiteBase {
     // A second revision, to check that every revision changes.
     $node->setNewRevision();
     $node->save();
+
     $paragraph_id = (int) $paragraph->id();
 
     $aligner = \Drupal::service(ParagraphLangcodeAligner::class);

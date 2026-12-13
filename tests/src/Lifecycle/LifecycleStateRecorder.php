@@ -23,7 +23,7 @@ use Drupal\Core\State\StateInterface;
  * data - is not re-implemented here, it is covered indirectly by the fact that
  * the recorded config and data come back empty.
  */
-final class LifecycleStateRecorder {
+final readonly class LifecycleStateRecorder {
 
   /**
    * The directory the recorded trees are written below.
@@ -292,6 +292,7 @@ final class LifecycleStateRecorder {
     // The variables are serialized in and not worth comparing; the message
     // and the type already identify the source.
     $query->orderBy('wid');
+
     $result = $query->execute();
 
     $lines = [];
@@ -315,13 +316,7 @@ final class LifecycleStateRecorder {
    *   The state key.
    */
   private function isWatchedStateKey(string $key): bool {
-    foreach (self::WATCHED_STATE_PREFIXES as $prefix) {
-      if (str_starts_with($key, $prefix)) {
-        return TRUE;
-      }
-    }
-
-    return FALSE;
+    return array_any(self::WATCHED_STATE_PREFIXES, fn(string $prefix): bool => str_starts_with($key, $prefix));
   }
 
   /**

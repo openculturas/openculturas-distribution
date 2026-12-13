@@ -32,8 +32,8 @@ function main(array $arguments): int {
   try {
     ConfigurationNormaliser::normaliseDirectory($source, $target);
   }
-  catch (\RuntimeException $exception) {
-    fwrite(STDERR, $exception->getMessage() . "\n");
+  catch (\RuntimeException $runtimeException) {
+    fwrite(STDERR, $runtimeException->getMessage() . "\n");
     return 1;
   }
 

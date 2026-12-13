@@ -315,15 +315,8 @@ final class ScenarioBEntityPopoverTest extends LifecycleBase {
         return TRUE;
       }
     }
-
-    foreach ($this->layoutBuilderFormatters($display) as $blockId => $formatter) {
-      if ($blockId === DisplayWirer::fieldGalleryBlockId($displayId)
-        && isset($formatter['third_party_settings'][DisplayWirer::THIRD_PARTY_PROVIDER])) {
-        return TRUE;
-      }
-    }
-
-    return FALSE;
+    return array_any($this->layoutBuilderFormatters($display), fn(array $formatter, $blockId): bool => $blockId === DisplayWirer::fieldGalleryBlockId($displayId)
+      && isset($formatter['third_party_settings'][DisplayWirer::THIRD_PARTY_PROVIDER]));
   }
 
   /**

@@ -107,6 +107,7 @@ class ModalTriggerRenderTest extends ExistingSiteBase {
     $request = Request::create('/node/1/layout');
     $request->attributes->set(RouteObjectInterface::ROUTE_NAME, 'layout_builder.overrides.node.view');
     $request->attributes->set(RouteObjectInterface::ROUTE_OBJECT, new Route('/node/{node}/layout'));
+
     $requestStack = $this->container->get('request_stack');
     $requestStack->push($request);
     try {
@@ -185,7 +186,7 @@ class ModalTriggerRenderTest extends ExistingSiteBase {
    * entity must not apply once the trigger mode is switched to 'button'.
    */
   public function testButtonModeIgnoresStaleCooldownSettings(): void {
-    $blockContent = $this->createModalTriggerBlockContent('button', 0, 7, TRUE, 'Open', NULL);
+    $blockContent = $this->createModalTriggerBlockContent('button', 0, 7, TRUE, 'Open');
     $html = $this->renderEntity($this->placeModalTriggerBlock($blockContent, 'Button mode title', FALSE));
 
     $this->assertStringNotContainsString('data-modal-trigger-cooldown-days', $html, 'No cooldown data attribute is rendered.');
@@ -245,10 +246,10 @@ class ModalTriggerRenderTest extends ExistingSiteBase {
     $uuid = $blockContent->uuid();
     $this->assertIsString($uuid);
 
-    $this->assertNotSame([], $this->getUuidQueries($uuid, fn () => $this->renderEntity($block)), 'A cache miss loads the block_content by UUID.');
+    $this->assertNotSame([], $this->getUuidQueries($uuid, fn (): string => $this->renderEntity($block)), 'A cache miss loads the block_content by UUID.');
 
     Html::resetSeenIds();
-    $this->assertSame([], $this->getUuidQueries($uuid, fn () => $this->renderEntity($block)), 'A cache hit does not load the block_content by UUID.');
+    $this->assertSame([], $this->getUuidQueries($uuid, fn (): string => $this->renderEntity($block)), 'A cache hit does not load the block_content by UUID.');
   }
 
   /**

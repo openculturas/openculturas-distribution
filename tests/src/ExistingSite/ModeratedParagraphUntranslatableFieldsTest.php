@@ -218,6 +218,7 @@ final class ModeratedParagraphUntranslatableFieldsTest extends ExistingSiteBase 
   private function latestRevision(int|string $node_id): NodeInterface {
     $storage = \Drupal::entityTypeManager()->getStorage('node');
     $storage->resetCache([$node_id]);
+
     $revision_id = $storage->getLatestRevisionId($node_id);
     $this->assertNotNull($revision_id);
     $revision = $storage->loadRevision($revision_id);
