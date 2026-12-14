@@ -6,6 +6,7 @@ namespace Drupal\openculturas_pwa\Hook;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Cache\MemoryCache\MemoryCacheInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileUrlGeneratorInterface;
@@ -22,11 +23,11 @@ use Drupal\language\LanguageNegotiatorInterface;
 use Drupal\openculturas_custom\GetThemeFaviconsPath;
 use Drupal\views\ViewExecutable;
 use Drupal\views\Views;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
-use function drupal_static_reset;
 use function is_array;
 use function is_file;
 use function is_string;
@@ -72,6 +73,9 @@ class OpenculturasPwaHooks {
    *   renderPageHtml()).
    * @param \Drupal\Core\File\FileUrlGeneratorInterface $fileUrlGenerator
    *   The file URL generator, used for the manifest icon URLs.
+   * @param \Drupal\Core\Cache\MemoryCache\MemoryCacheInterface $memoryCache
+   *   The memory cache, cleared around each sub-request (see
+   *   renderPageHtml()).
    */
   public function __construct(
     protected ThemeManagerInterface $themeManager,
@@ -83,6 +87,8 @@ class OpenculturasPwaHooks {
     protected LanguageNegotiatorInterface $languageNegotiator,
     protected AccountInterface $currentUser,
     protected FileUrlGeneratorInterface $fileUrlGenerator,
+    #[Autowire(service: 'cache.memory')]
+    protected MemoryCacheInterface $memoryCache,
   ) {
   }
 
@@ -416,9 +422,9 @@ class OpenculturasPwaHooks {
       // path next time something asks.
       $this->languageManager->reset();
       // Same reasoning as renderPageHtml()'s own reset below, for whatever
-      // drupal_static() state the last sub-request left behind for the
-      // rest of this outer request.
-      drupal_static_reset();
+      // memory cache state the last sub-request left behind for the rest of
+      // this outer request.
+      $this->memoryCache->deleteAll();
     }
   }
 
@@ -473,16 +479,17 @@ class OpenculturasPwaHooks {
     $this->languageManager->reset();
     $this->languageNegotiator->setCurrentUser($this->currentUser);
 
-    // A sub-request shares the master request's PHP process, and
-    // DrupalKernel::handle() only resets drupal_static() caches during a
-    // full master-request boot - never for a SUB_REQUEST. Confirmed live:
-    // CurrentEntityHelper::get_current_page_entity() (keyed on
-    // drupal_static(__FUNCTION__)) kept returning the first node rendered
-    // in this loop while rendering every later one, baking that first
-    // node's title block into every other page's cached response. Reset
-    // every static (not just that one key) as a blanket guard against the
-    // same class of leak from caches nobody's found yet.
-    drupal_static_reset();
+    // A sub-request shares the master request's PHP process and service
+    // container, so it sees every memory cache entry of the master request
+    // and of the sub-requests before it. Confirmed live:
+    // CurrentEntityHelper::get_current_page_entity() (keyed on the memory
+    // cache entry CurrentEntityHelper::CACHE_ID) kept returning the first
+    // node rendered in this loop while rendering every later one, baking
+    // that first node's title block into every other page's cached
+    // response. Clear the whole memory cache (not just that one key) as a
+    // blanket guard against the same class of leak from caches nobody's
+    // found yet.
+    $this->memoryCache->deleteAll();
 
     $response = $this->httpKernel->handle($request, HttpKernelInterface::SUB_REQUEST);
 

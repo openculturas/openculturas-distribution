@@ -14,8 +14,8 @@ use Drupal\Core\Image\ImageFactory;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
 use Drupal\file\FileInterface;
 use Drupal\file\FileRepositoryInterface;
+use Drupal\file\Upload\FormFileUploader;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use function file_save_upload;
 use function is_string;
 use function round;
 use function trim;
@@ -41,6 +41,11 @@ final class SettingsForm extends ConfigFormBase {
   protected FileRepositoryInterface $fileRepository;
 
   /**
+   * @var \Drupal\file\Upload\FormFileUploader
+   */
+  protected FormFileUploader $formFileUploader;
+
+  /**
    * {@inheritdoc}
    */
   #[\Override]
@@ -50,6 +55,7 @@ final class SettingsForm extends ConfigFormBase {
     $instance->fileSystem = $container->get('file_system');
     $instance->imageFactory = $container->get('image.factory');
     $instance->fileRepository = $container->get('file.repository');
+    $instance->formFileUploader = $container->get(FormFileUploader::class);
     return $instance;
   }
 
@@ -296,7 +302,7 @@ final class SettingsForm extends ConfigFormBase {
 
     $directoryPath = 'public://openculturas_map';
     $nameOfUploadField = 'marker_icon_upload';
-    $uploadedFile = file_save_upload($nameOfUploadField, $validators, FALSE, 0, FileExists::Replace);
+    $uploadedFile = $this->formFileUploader->saveFormUploadedFiles($nameOfUploadField, $validators, 'temporary://', 0, FileExists::Replace);
     if ($uploadedFile instanceof FileInterface) {
       $existingDirectory = $this->fileSystem->prepareDirectory($directoryPath);
 

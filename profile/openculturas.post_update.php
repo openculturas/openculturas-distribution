@@ -19,6 +19,7 @@ use Drupal\image\ImageEffectInterface;
 use Drupal\layout_builder\Entity\LayoutEntityDisplayInterface;
 use Drupal\openculturas_discussions\InstallerHelper;
 use Drupal\update_helper\ConfigName;
+use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupal\views\ViewEntityInterface;
 use Drupal\views\Views;
@@ -708,20 +709,20 @@ function openculturas_post_update_address_data_location_precision(): string {
     'field.storage.paragraph.field_address_location',
   ], TRUE);
 
-  user_role_grant_permissions('anonymous', [
+  Role::loadOverrideFree('anonymous')?->grantPermissions([
     'view field_address_location',
     'view field_location_precision',
-  ]);
-  user_role_grant_permissions('authenticated', [
+  ])->save();
+  Role::loadOverrideFree('authenticated')?->grantPermissions([
     'view field_address_location',
     'view field_location_precision',
-  ]);
-  user_role_grant_permissions('oc_admin', [
+  ])->save();
+  Role::loadOverrideFree('oc_admin')?->grantPermissions([
     'create field_address_location',
     'create field_location_precision',
     'edit field_address_location',
     'edit field_location_precision',
-  ]);
+  ])->save();
   $logger->info('Granted field_address_location and field_location_precision permissions to the anonymous, authenticated and oc_admin roles.');
 
   return $output . $logger->output();
@@ -1223,17 +1224,17 @@ function openculturas_post_update_paragraph_block_editorial(): string {
   _openculturas_post_update_add_target_bundle('node.page.field_content_paragraphs', 'block_editorial');
   _openculturas_post_update_add_target_bundle('paragraph.wrapper_section.field_content_paragraphs', 'block_editorial');
 
-  user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, ['view paragraph content block_editorial']);
-  user_role_grant_permissions(RoleInterface::AUTHENTICATED_ID, ['view paragraph content block_editorial']);
+  Role::loadOverrideFree(RoleInterface::ANONYMOUS_ID)?->grantPermissions(['view paragraph content block_editorial'])->save();
+  Role::loadOverrideFree(RoleInterface::AUTHENTICATED_ID)?->grantPermissions(['view paragraph content block_editorial'])->save();
 
-  user_role_grant_permissions('magazine_editor', [
+  Role::loadOverrideFree('magazine_editor')?->grantPermissions([
     'access block library',
     'create paragraph content block_editorial',
     'update paragraph content block_editorial',
     'delete paragraph content block_editorial',
-  ]);
+  ])->save();
 
-  user_role_grant_permissions('oc_admin', [
+  Role::loadOverrideFree('oc_admin')?->grantPermissions([
     'access block library',
     'administer block content',
     'create basic block content',
@@ -1241,7 +1242,7 @@ function openculturas_post_update_paragraph_block_editorial(): string {
     'create paragraph content block_editorial',
     'update paragraph content block_editorial',
     'delete paragraph content block_editorial',
-  ]);
+  ])->save();
 
   return $output;
 }

@@ -14,14 +14,20 @@ use function reset;
 final class CurrentEntityHelper {
 
   /**
+   * The memory cache ID of the current page entity.
+   */
+  public const string CACHE_ID = 'openculturas_custom.current_page_entity';
+
+  /**
    * Gets current page entity regardless of entity type.
    * // phpcs:disable Drupal.NamingConventions.ValidFunctionName.ScopeNotCamelCaps
    */
   public static function get_current_page_entity(): ?ContentEntityInterface {
     // phpcs:enable.
-    $page_entity = &drupal_static(__FUNCTION__);
-    if ($page_entity instanceof ContentEntityInterface) {
-      return $page_entity;
+    $memoryCache = \Drupal::cache('memory');
+    $cached = $memoryCache->get(self::CACHE_ID);
+    if ($cached !== FALSE && $cached->data instanceof ContentEntityInterface) {
+      return $cached->data;
     }
 
     $types = array_keys(\Drupal::entityTypeManager()->getDefinitions());
@@ -36,7 +42,7 @@ final class CurrentEntityHelper {
         continue;
       }
 
-      $page_entity = $params[$type];
+      $memoryCache->set(self::CACHE_ID, $params[$type]);
       return $params[$type];
     }
 

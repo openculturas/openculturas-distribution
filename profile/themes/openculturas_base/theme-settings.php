@@ -7,6 +7,7 @@ use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
 use Drupal\file\FileInterface;
+use Drupal\file\Upload\ManagedFileElementHelper;
 
 /**
  * Implements hook_form_system_theme_settings_alter().
@@ -82,7 +83,7 @@ function openculturas_base_form_system_theme_settings_alter(array &$form, FormSt
  */
 function openculturas_base_form_system_theme_settings_validate(array &$form, FormStateInterface $form_state): void {
   if (isset($form['background_image']['background_image_upload'])) {
-    $file = _file_save_upload_from_form($form['background_image']['background_image_upload'], $form_state, 0);
+    $file = \Drupal::service(ManagedFileElementHelper::class)->saveFileUploads($form['background_image']['background_image_upload'], $form_state, 0);
     if ($file) {
       // Put the temporary file in form_values, so we can save it on submit.
       $form_state->setValue('background_image_upload', $file);

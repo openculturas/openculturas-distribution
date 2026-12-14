@@ -9,6 +9,7 @@ use Drupal\Core\Link;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
 use Drupal\Core\Url;
 use Drupal\file\FileInterface;
+use Drupal\file\Upload\ManagedFileElementHelper;
 
 /**
  * Builds the header image view mode hint, linked only if Field UI is enabled.
@@ -171,7 +172,7 @@ function opcult_form_system_theme_settings_alter(array &$form, FormStateInterfac
  */
 function opcult_form_system_theme_settings_validate(array &$form, FormStateInterface $form_state): void {
   if (isset($form['background_image']['background_image_upload'])) {
-    $file = _file_save_upload_from_form($form['background_image']['background_image_upload'], $form_state, 0);
+    $file = \Drupal::service(ManagedFileElementHelper::class)->saveFileUploads($form['background_image']['background_image_upload'], $form_state, 0);
     if ($file) {
       // Put the temporary file in form_values, so we can save it on submit.
       $form_state->setValue('background_image_upload', $file);

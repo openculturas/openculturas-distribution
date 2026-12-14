@@ -308,11 +308,11 @@ function openculturas_update_10128(): void {
     $config->save();
   }
 
-  user_role_grant_permissions('oc_admin', [
+  Role::loadOverrideFree('oc_admin')?->grantPermissions([
     'use menu link attributes',
     'configure cookies widget texts',
     'administer cookies services and service groups',
-  ]);
+  ])->save();
 }
 
 /**
@@ -588,32 +588,32 @@ function openculturas_update_10138(): void {
 
   foreach ([RoleInterface::ANONYMOUS_ID, RoleInterface::AUTHENTICATED_ID] as $roleId) {
     if (Role::load($roleId) instanceof RoleInterface) {
-      user_role_revoke_permissions($roleId, [
+      Role::loadOverrideFree($roleId)?->revokePermissions([
         'view field_block_ref',
         'view own field_block_ref',
-      ]);
+      ])->save();
     }
   }
 
   if (Role::load('magazine_editor') instanceof RoleInterface) {
-    user_role_revoke_permissions('magazine_editor', [
+    Role::loadOverrideFree('magazine_editor')?->revokePermissions([
       'create paragraph content block',
       'update paragraph content block',
       'delete paragraph content block',
-    ]);
+    ])->save();
   }
 
   if (Role::load('oc_admin') instanceof RoleInterface) {
-    user_role_revoke_permissions('oc_admin', [
+    Role::loadOverrideFree('oc_admin')?->revokePermissions([
       'create field_block_ref',
       'edit field_block_ref',
       'edit own field_block_ref',
-    ]);
-    user_role_grant_permissions('oc_admin', [
+    ])->save();
+    Role::loadOverrideFree('oc_admin')?->grantPermissions([
       'create paragraph content block',
       'update paragraph content block',
       'delete paragraph content block',
-    ]);
+    ])->save();
   }
 
   // Load without translation overrides: compare and save the original values.
