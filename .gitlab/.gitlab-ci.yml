@@ -289,11 +289,17 @@ rector dry-run:
     DTT_BASE_URL: http://localhost:8888
     PHP_CLI_SERVER_WORKERS: 4
     SITE_SETUP_SCRIPT: .gitlab/ci-import-database.sh
+    # Optional modules that the profile does not install, but that tests cover.
+    TEST_MODULES: openculturas_pwa
   services:
     - mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
   script:
     - composer install --ansi --no-interaction --no-progress
     - bash "${SITE_SETUP_SCRIPT}"
+    - |
+      if [[ -n ${TEST_MODULES} ]]; then
+        vendor/bin/drush pm:install --yes --ansi ${TEST_MODULES}
+      fi
     # The output goes to a file: a background process that keeps the job
     # output open blocks the end of the job.
     - vendor/bin/drush --root="${PWD}/web" runserver --no-browser 0.0.0.0:8888 > runserver.log 2>&1 &
@@ -429,6 +435,8 @@ rector dry-run:
   variables:
     PHPUNIT_TEST_SUITE: existing-site-performance
     SITE_SETUP_SCRIPT: .gitlab/ci-install-site.sh
+    # Measures the default installation.
+    TEST_MODULES: ""
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $EXISTING_SITE_TESTS
     - !reference [.validate_rules, rules]
