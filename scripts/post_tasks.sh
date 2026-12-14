@@ -40,7 +40,7 @@ main() {
     chown -R www-data:www-data /app/data
   fi
   _drush locale:import de profiles/contrib/openculturas-profile/modules/custom/openculturas_custom/translations/de.po
-  #_drush deploy
+  _drush deploy
   if module_enabled openculturas_responsive_images; then
     _drush openculturas-responsive-images:migrate-crops
   fi
