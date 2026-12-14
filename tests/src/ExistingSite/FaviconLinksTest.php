@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\openculturas\ExistingSite;
 
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Tests\openculturas\ExistingSiteBase;
 use Drupal\Tests\openculturas\Traits\UserTrait;
 use PHPUnit\Framework\Attributes\Group;
@@ -72,11 +73,15 @@ class FaviconLinksTest extends ExistingSiteBase {
     $this->assertIsArray($manifest['icons'] ?? NULL);
     $this->assertNotEmpty($manifest['icons']);
 
-    // Icon sources are relative to the manifest file's own location.
+    // Icon sources are relative to the manifest file's own location - unless
+    // the pwa module is installed, in which case openculturas_pwa's own
+    // hook_pwa_manifest_alter() (and pwa's own default icons) always
+    // absolutize them.
     foreach ($manifest['icons'] as $icon) {
       $this->assertIsArray($icon);
       $this->assertIsString($icon['src'] ?? NULL);
-      $this->getSession()->visit(dirname($manifestUrl) . '/' . $icon['src']);
+      $iconUrl = UrlHelper::isExternal($icon['src']) ? $icon['src'] : dirname($manifestUrl) . '/' . $icon['src'];
+      $this->getSession()->visit($iconUrl);
       $this->assertSession()->statusCodeEquals(200);
     }
   }

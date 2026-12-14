@@ -18,6 +18,7 @@ use Drupal\Core\Field\Plugin\Field\FieldType\EntityReferenceItem;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Template\Attribute;
 use Drupal\address\AddressInterface;
@@ -46,6 +47,8 @@ class OpcultHooks {
    *   The entity repository.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user.
    */
   public function __construct(
     protected RouteMatchInterface $routeMatch,
@@ -53,6 +56,7 @@ class OpcultHooks {
     protected EntityTypeManagerInterface $entityTypeManager,
     protected EntityRepositoryInterface $entityRepository,
     protected ModuleHandlerInterface $moduleHandler,
+    protected AccountProxyInterface $currentUser,
   ) {
   }
 
@@ -68,6 +72,15 @@ class OpcultHooks {
         break;
       }
     }
+
+    // Drives the manifest <link> choice in html.html.twig: drupal/pwa's own
+    // config-driven /manifest.json when it will actually render its tags,
+    // the static per-theme favicons/site.webmanifest otherwise. Mirrors
+    // pwa_page_attachments()'s own gate (module enabled AND the current user
+    // has 'access pwa') exactly, since a user denied that permission would
+    // otherwise get neither set of tags at all.
+    $variables['pwa_enabled'] = $this->moduleHandler->moduleExists('pwa') && $this->currentUser->hasPermission('access pwa');
+    new CacheableMetadata()->addCacheContexts(['user.permissions'])->applyTo($variables);
 
     $hero_layout = $this->themeSettingsProvider->getSetting('hero_layout');
     if (is_string($hero_layout) && $hero_layout !== '') {

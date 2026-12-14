@@ -1,0 +1,225 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the openculturas_pwa module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Field\FieldConfigInterface;
+use Drupal\Core\Link;
+use Drupal\Core\Url;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\openculturas_pwa\ProfileConfigAdditions;
+use Drupal\openculturas_pwa\UrlsToCacheFilter;
+
+/**
+ * Implements hook_install().
+ *
+ * Grants access pwa to anonymous and authenticated, and seeds OpenCulturas'
+ * own values into pwa/pwa_service_worker's config.
+ *
+ * These dependencies have already installed their own default config by the
+ * time this runs. A config/install/ file in this module sharing their config
+ * object names would collide with theirs (PreExistingConfigException), so
+ * the seeding happens imperatively here instead, on top of their defaults.
+ */
+function openculturas_pwa_install(bool $is_syncing): void {
+  if ($is_syncing) {
+    return;
+  }
+
+  $overviewLink = Link::fromTextAndUrl(
+    t('PWA overview'),
+    Url::fromRoute('openculturas_pwa.settings_overview'),
+  )->toString();
+  \Drupal::messenger()->addStatus(t('OpenCulturas - PWA is installed. Go to @overview to review and configure the manifest, Service Worker, PWA URL Cache view, and Apple meta tag settings, gathered there from across several modules.', [
+    '@overview' => $overviewLink,
+  ]));
+
+  foreach (ProfileConfigAdditions::ROLES as $role) {
+    user_role_grant_permissions($role, [ProfileConfigAdditions::PERMISSION]);
+  }
+
+  $configFactory = \Drupal::configFactory();
+
+  // "theme_color"/"background_color" are a starting value, meant to be
+  // overridden by site owners. This is also the single canonical value the
+  // [oc_pwa:theme_color] token (see OpenculturasPwaHooks::tokens())
+  // resolves from, which is what makes the pwa.module/Metatag "theme_color"
+  // html_head key collision harmless in practice (see
+  // formMetatagDefaultsEditFormAlter()'s own docblock): whichever of the two
+  // hook_page_attachments() implementations wins the key race, both are
+  // feeding from this exact value.
+  $configFactory->getEditable('pwa.config')
+    ->set('name', 'OpenCulturas')
+    ->set('short_name', 'OpenCulturas')
+    ->set('categories', ['events', 'entertainment', 'social', 'travel'])
+    ->set('dir', 'ltr')
+    ->set('theme_color', '#9d1980')
+    ->set('background_color', '#9d1980')
+    // A bare "/" start_url gets 302-redirected by this site's own language
+    // negotiation (neither "en" nor "de" has an empty path prefix) - and the
+    // service worker caches that redirected response as-is, which Safari
+    // refuses to serve from cache on a later offline launch. "/en" never
+    // redirects.
+    ->set('start_url', '/en')
+    ->save();
+
+  // The German equivalent of "start_url" above, set imperatively rather than
+  // via this module's own config/install/language/de/pwa.config.yml:
+  // installing "pwa" as a dependency already triggers its own interface-
+  // translation import, which can create this exact override object first -
+  // a module's config/install can't then also create it, Drupal treats the
+  // name as already claimed.
+  \Drupal::service('language.config_factory_override')
+    ->getOverride('de', 'pwa.config')
+    ->set('start_url', '/de')
+    ->save();
+
+  // Only the paths of UrlsToCacheFilter::DEFAULT_URLS that exist on this
+  // site: the settings form of pwa_service_worker rejects a path that does
+  // not exist, and the form must stay savable.
+  $urlsToCacheFilter = \Drupal::classResolver(UrlsToCacheFilter::class);
+  $configFactory->getEditable('pwa_service_worker.config')
+    ->set('urls_to_cache', implode("\n", $urlsToCacheFilter->filter(UrlsToCacheFilter::DEFAULT_URLS)))
+    ->save();
+
+  _openculturas_pwa_configure_metatag_defaults();
+
+  _openculturas_pwa_alter_block_allowlists(TRUE);
+}
+
+/**
+ * Seeds this module's own values into the global Metatag defaults.
+ *
+ * Only sets a tag if it is currently empty, so a value a site builder
+ * already configured independently of this module - whether before this
+ * code shipped, or by enabling metatag_mobile on their own, as happened on
+ * this very dev site - is never overwritten. "web_manifest" is the
+ * exception: it is cleared unconditionally, because any value there
+ * duplicates pwa.module's own manifest link (see
+ * OpenculturasPwaHooks::formMetatagDefaultsEditFormAlter() for why that
+ * field is also disabled in the UI) - unlike the others, there is no value
+ * here that would ever be legitimate to keep while this module is
+ * installed, however it got there.
+ */
+function _openculturas_pwa_configure_metatag_defaults(): void {
+  $configuration = \Drupal::configFactory()->getEditable(ProfileConfigAdditions::METATAG_GLOBAL);
+
+  $configuration->clear('tags.web_manifest');
+
+  foreach (ProfileConfigAdditions::METATAG_DEFAULTS as $key => $value) {
+    if (empty($configuration->get('tags.' . $key))) {
+      $configuration->set('tags.' . $key, $value);
+    }
+  }
+
+  $configuration->save();
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function openculturas_pwa_uninstall(bool $is_syncing): void {
+  if ($is_syncing) {
+    return;
+  }
+
+  foreach (ProfileConfigAdditions::ROLES as $role) {
+    user_role_revoke_permissions($role, [ProfileConfigAdditions::PERMISSION]);
+  }
+
+  _openculturas_pwa_revert_token_bearing_metatags();
+  _openculturas_pwa_alter_block_allowlists(FALSE);
+}
+
+/**
+ * Clears this module's own [oc_pwa:...] token values from the global Metatag defaults.
+ *
+ * Only where a site builder hasn't since replaced them with their own
+ * value. Of ProfileConfigAdditions::METATAG_DEFAULTS, only the
+ * ones whose default is itself an [oc_pwa:...] token are candidates here -
+ * unlike the plain values ("yes", "default" - still meaningful whether or
+ * not this module stays installed), a `[oc_pwa:...]` token only resolves
+ * while this module's own hook_tokens() exists. Left behind after
+ * uninstall, it would render literally (e.g. `content="[oc_pwa:theme_color]"`)
+ * rather than quietly keep working - worth reverting, but only once
+ * confirmed nobody has overwritten it with a real value in the meantime.
+ */
+function _openculturas_pwa_revert_token_bearing_metatags(): void {
+  $configuration = \Drupal::configFactory()->getEditable(ProfileConfigAdditions::METATAG_GLOBAL);
+  foreach (ProfileConfigAdditions::METATAG_DEFAULTS as $key => $defaultValue) {
+    if (!str_contains($defaultValue, '[oc_pwa:')) {
+      continue;
+    }
+
+    $value = $configuration->get('tags.' . $key);
+    if (is_string($value) && str_contains($value, '[oc_pwa:')) {
+      $configuration->clear('tags.' . $key);
+    }
+  }
+
+  $configuration->save();
+}
+
+/**
+ * Adds or removes this module's own block plugin from block allowlists.
+ *
+ * Covers every block-selection allowlist it appears on, so uninstalling
+ * leaves no stale category or plugin ID behind that references a
+ * now-missing block. Mirrors the pattern cookies_popover_install()/_uninstall()
+ * already uses for the same legacy "block" paragraph field, extended to also
+ * cover system_block_modal's own field_block_ref.
+ *
+ * @param bool $add
+ *   TRUE to add this module's block to each allowlist, FALSE to remove it.
+ */
+function _openculturas_pwa_alter_block_allowlists(bool $add): void {
+  foreach (ProfileConfigAdditions::BLOCK_ALLOWLIST_FIELDS as [$entityType, $bundle, $fieldName]) {
+    /** @var \Drupal\Core\Field\FieldConfigInterface|null $field */
+    $field = FieldConfig::loadByName($entityType, $bundle, $fieldName);
+    if ($field instanceof FieldConfigInterface) {
+      _openculturas_pwa_alter_block_allowlist_entry($field, $add);
+    }
+  }
+}
+
+/**
+ * Adds or removes one entry from a single field_block_ref's allowlist.
+ *
+ * @param \Drupal\Core\Field\FieldConfigInterface $field
+ *   The field_block_ref field to update.
+ * @param bool $add
+ *   TRUE to add the entry, FALSE to remove it.
+ */
+function _openculturas_pwa_alter_block_allowlist_entry(FieldConfigInterface $field, bool $add): void {
+  $selectionSettings = $field->getSetting('selection_settings');
+  if (!is_array($selectionSettings)) {
+    return;
+  }
+
+  $selection = $field->getSetting('selection');
+  if ($selection === 'categories') {
+    $key = 'categories';
+    $value = ProfileConfigAdditions::BLOCK_CATEGORY;
+  }
+  elseif ($selection === 'blocks') {
+    $key = 'plugin_ids';
+    $value = ProfileConfigAdditions::BLOCK_PLUGIN_ID;
+  }
+  else {
+    return;
+  }
+
+  if ($add) {
+    $selectionSettings[$key][$value] = $value;
+  }
+  else {
+    unset($selectionSettings[$key][$value]);
+  }
+
+  $field->setSetting('selection_settings', $selectionSettings);
+  $field->save();
+}

@@ -79,25 +79,172 @@
     return document.querySelector(COOKIE_CONSENT_UI_SELECTOR) !== null;
   }
 
+  const MODAL_TRIGGER_CONTENT_SELECTOR = '.modal-trigger__content';
+  // Mirrors OpenculturasCustomModalTriggerHooks::isRenderedContentEmpty()'s
+  // own tag list - these are the only elements that can be meaningful with
+  // no text at all (an image-only block, for instance).
+  const VISIBLE_MEDIA_SELECTOR =
+    'img, svg, video, audio, iframe, canvas, object, embed';
+
   /**
-   * Shows a popover, unless the cookie consent UI is showing.
+   * Whether the wrapped content has anything actually rendered right now.
    *
-   * cookiesjsr mounts its banner asynchronously, so it can also appear after
-   * the popover opened. `watchCookieBanner()` handles that case.
+   * Element-agnostic on purpose: a block can be structurally non-empty
+   * server-side (so OpenculturasCustomModalTriggerHooks's own emptiness
+   * check sees real markup) yet stay invisible until client-side JS reveals
+   * it later - e.g. a block whose segments are `display: none` by default
+   * and only gain a reveal class once some per-segment eligibility check
+   * passes. This has no notion of what that per-block logic is.
+   *
+   * Deliberately not "does any element have a non-zero bounding box": the
+   * content wrapper itself (and any themed wrapper around it) almost always
+   * has its own padding/min-height from CSS, which would report a non-zero
+   * box regardless of whether anything meaningful is inside - a false
+   * positive baked into the wrapper, not the actual content. `innerText` is
+   * rendering-aware (unlike `textContent`, it already excludes anything
+   * under a `display: none` ancestor) and immune to a wrapper's own box
+   * model, so it's checked first; the media-tag fallback below is scoped to
+   * specific replaced elements only, never to generic wrapper divs, for the
+   * same reason.
+   *
+   * @param {HTMLElement} content
+   *   The popover's content wrapper.
+   * @return {boolean}
+   *   True if the content area has visible text or a visible media element.
+   */
+  function hasVisibleContent(content) {
+    if (content.innerText.trim() !== '') {
+      return true;
+    }
+    return [...content.querySelectorAll(VISIBLE_MEDIA_SELECTOR)].some(
+      (element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      },
+    );
+  }
+
+  /**
+   * Shows a popover, unless the cookie banner is currently up or the
+   * wrapped content turns out to have nothing actually visible in it.
+   *
+   * The cookie check always wins and runs first: nothing below it ever
+   * gets a chance to open the popover while the banner is up. Checking
+   * content visibility has to happen *after* showPopover(): popovers are
+   * `display: none` at the UA-stylesheet level until shown, so descendant
+   * layout can't be measured while closed.
+   *
+   * `%dialog-wrapper` (`base/_modal-dialog.scss`) animates its own open and
+   * close with a CSS transition, so showing it, measuring synchronously, and
+   * hiding it again if empty still plays that transition both ways - the
+   * visitor sees the popover fade/scale open and then immediately fade/scale
+   * closed again. The `data-modal-trigger-measuring` attribute, set for
+   * exactly this window, forces the popover invisible and disables that
+   * transition (see the same SCSS file) so nothing ever actually paints.
+   * `aria-hidden` is set alongside it for the same reason, since the popover
+   * enters the top layer - and the accessibility tree - the moment
+   * `showPopover()` runs. Both are cleared once the outcome is known - but
+   * only *after* `hidePopover()` if the content turns out empty, so that
+   * call itself still happens with the transition suppressed; otherwise
+   * right away, so the normal entrance transition plays from there.
+   *
+   * The empty-content hide is flagged the same way `watchCookieBanner()`
+   * flags a banner-forced close, so the `toggle` handler below knows this
+   * isn't a real dismissal and doesn't start a dismiss cooldown over it.
+   * cookiesjsr also mounts its banner asynchronously, so it can appear after
+   * the popover already opened - `watchCookieBanner()` covers that case too.
    *
    * @param {HTMLElement} popover
    *   The popover element.
+   * @return {boolean}
+   *   True if the popover was hidden again because its content is empty.
    */
   function openPopover(popover) {
     if (isCookieBannerVisible()) {
-      return;
+      return false;
     }
+    popover.dataset.modalTriggerMeasuring = 'true';
+    popover.setAttribute('aria-hidden', 'true');
     try {
       popover.showPopover();
     } catch (error) {
+      delete popover.dataset.modalTriggerMeasuring;
+      popover.removeAttribute('aria-hidden');
       // eslint-disable-next-line no-console
       console.warn('modal-trigger: showPopover() failed.', error);
+      return false;
     }
+    const content = popover.querySelector(MODAL_TRIGGER_CONTENT_SELECTOR);
+    const isEmpty = Boolean(content) && !hasVisibleContent(content);
+    if (isEmpty) {
+      // Still under data-modal-trigger-measuring here, on purpose: hiding
+      // while it's set keeps the transition suppressed, so the close is
+      // instant rather than playing the (still invisible, but real) exit
+      // animation.
+      popover.dataset.modalTriggerSuppressedByEmptyContent = 'true';
+      popover.hidePopover();
+      // The browser starts transitions at its next style update, not at
+      // hidePopover(). Without an update here, that update sees the closed
+      // popover without the measuring attribute. The `display` transition
+      // with `allow-discrete` then keeps the popover rendered while its
+      // opacity goes from 0 to 1, and the visitor sees it flash. Reading the
+      // layout forces the style update while the transition is still off.
+      popover.getBoundingClientRect();
+    }
+    delete popover.dataset.modalTriggerMeasuring;
+    popover.removeAttribute('aria-hidden');
+    return isEmpty;
+  }
+
+  /**
+   * Follows changes of the popover content that can change its visibility.
+   *
+   * A block can show or hide its own content after the page loaded. For
+   * example, the PWA install CTA shows its Android segment only after the
+   * browser offers an install prompt, and hides it again after the visitor's
+   * choice or after the app was installed.
+   *
+   * - An open popover whose content stops being visible closes. Without
+   *   this, it stays open with only its title bar. The close is flagged like
+   *   the empty-content hide in openPopover(), so the `toggle` handler writes
+   *   no dismissal: the visitor did not close the popover.
+   * - A closed popover cannot be measured: its content is not rendered. Any
+   *   change of the content therefore calls `onContentChange`. The trigger
+   *   runs again if it hid the popover for empty content, and openPopover()
+   *   measures again. Without this, a popover whose content shows only after
+   *   the trigger ran never opens on this page view.
+   *
+   * @param {HTMLElement} popover
+   *   The popover element.
+   * @param {{onContentEmptied?: Function, onContentChange?: Function}} [handlers]
+   *   Optional callbacks from attachTrigger().
+   */
+  function watchContentVisibility(
+    popover,
+    { onContentEmptied, onContentChange } = {},
+  ) {
+    const content = popover.querySelector(MODAL_TRIGGER_CONTENT_SELECTOR);
+    if (!content) {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!popover.matches(':popover-open')) {
+        onContentChange?.();
+        return;
+      }
+      if (hasVisibleContent(content)) {
+        return;
+      }
+      popover.dataset.modalTriggerSuppressedByEmptyContent = 'true';
+      popover.hidePopover();
+      onContentEmptied?.();
+    });
+    observer.observe(content, {
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden'],
+      childList: true,
+      subtree: true,
+    });
   }
 
   /**
@@ -181,9 +328,14 @@
    *   The in-flow sentinel element.
    * @param {HTMLElement} popover
    *   The popover element it controls.
-   * @return {{onHide: Function, onSuppress: Function}|undefined}
-   *   Handlers for `watchCookieBanner()`, or undefined for an unsupported
-   *   mode.
+   * A trigger whose popover was hidden for empty content runs again after
+   * the content changed (see `watchContentVisibility()`), with the same
+   * rules: 'delay' mode waits the full delay, 'scroll' mode opens when the
+   * anchor is in view.
+   *
+   * @return {{onHide: Function, onSuppress: Function, onContentEmptied: Function, onContentChange: Function}|undefined}
+   *   Handlers for `watchCookieBanner()` and `watchContentVisibility()`, or
+   *   undefined for an unsupported mode.
    */
   function attachTrigger(anchor, popover) {
     const { modalTriggerMode: mode, modalTriggerDelay: delay } = anchor.dataset;
@@ -191,13 +343,14 @@
     if (mode === 'delay') {
       const delaySeconds = Math.max(0, Number(delay) || 0);
       let opened = false;
+      let hiddenForEmptyContent = false;
       const fire = () => {
         window.setTimeout(() => {
           if (opened || isCookieBannerVisible()) {
             return;
           }
           opened = true;
-          openPopover(popover);
+          hiddenForEmptyContent = openPopover(popover);
         }, delaySeconds * 1000);
       };
       fire();
@@ -209,6 +362,17 @@
         },
         onSuppress: () => {
           opened = false;
+        },
+        onContentEmptied: () => {
+          hiddenForEmptyContent = true;
+        },
+        onContentChange: () => {
+          if (!hiddenForEmptyContent) {
+            return;
+          }
+          hiddenForEmptyContent = false;
+          opened = false;
+          fire();
         },
       };
     }
@@ -246,6 +410,7 @@
     let isAnchorVisible = false;
     let cookieClearedAt = isCookieBannerVisible() ? null : 0;
     let opened = false;
+    let hiddenForEmptyContent = false;
     let intersectionObserver;
 
     function tryOpen() {
@@ -261,9 +426,18 @@
         return;
       }
       opened = true;
-      openPopover(popover);
+      hiddenForEmptyContent = openPopover(popover);
       intersectionObserver.disconnect();
       window.removeEventListener('scroll', tryOpen);
+    }
+
+    /**
+     * Waits for the anchor and the scroll position again.
+     */
+    function rearm() {
+      opened = false;
+      intersectionObserver.observe(anchor);
+      window.addEventListener('scroll', tryOpen, { passive: true });
     }
 
     intersectionObserver = new IntersectionObserver((entries) => {
@@ -281,10 +455,18 @@
         window.setTimeout(tryOpen, SCROLL_REORIENT_BUFFER_MS);
       },
       onSuppress: () => {
-        opened = false;
         cookieClearedAt = null;
-        intersectionObserver.observe(anchor);
-        window.addEventListener('scroll', tryOpen, { passive: true });
+        rearm();
+      },
+      onContentEmptied: () => {
+        hiddenForEmptyContent = true;
+      },
+      onContentChange: () => {
+        if (!hiddenForEmptyContent) {
+          return;
+        }
+        hiddenForEmptyContent = false;
+        rearm();
       },
     };
   }
@@ -316,7 +498,9 @@
             }
           }
 
-          watchCookieBanner(popover, attachTrigger(anchor, popover));
+          const triggerHandlers = attachTrigger(anchor, popover);
+          watchCookieBanner(popover, triggerHandlers);
+          watchContentVisibility(popover, triggerHandlers);
 
           // The cookie consent UI always has priority over the popover.
           // 'delay'/'scroll' already check this before calling
@@ -353,6 +537,14 @@
             if (popover.dataset.modalTriggerSuppressedByBanner === 'true') {
               // Closed by the cookie UI, not by the visitor.
               delete popover.dataset.modalTriggerSuppressedByBanner;
+              return;
+            }
+            if (
+              popover.dataset.modalTriggerSuppressedByEmptyContent === 'true'
+            ) {
+              delete popover.dataset.modalTriggerSuppressedByEmptyContent;
+              // Same reasoning as the banner case above: openPopover()'s own
+              // immediate hide-if-empty is not a user dismissal either.
               return;
             }
             if (popover.dataset.dismissPermanently === 'true') {

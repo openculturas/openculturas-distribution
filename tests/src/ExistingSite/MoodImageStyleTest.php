@@ -11,6 +11,7 @@ use Drupal\Core\Extension\ThemeSettingsProvider;
 use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Field\FieldItemList;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Tests\openculturas\ExistingSiteBase;
 use Drupal\file\FileInterface;
 use Drupal\image\ImageStyleInterface;
@@ -160,6 +161,7 @@ class MoodImageStyleTest extends ExistingSiteBase {
       $this->createEntityTypeManager(),
       $this->createStub(EntityRepositoryInterface::class),
       $moduleHandler,
+      $this->createStub(AccountProxyInterface::class),
     );
   }
 

@@ -1,5 +1,5 @@
 {
-    "_hash": "f6274914fee6edbe4e21356e895fc9fafdc77a9f7dbda40ba396d3a8677c746a",
+    "_hash": "ab51dd20c6810752e903d0c0964c3d6da5f90d866b0d0df422e95d8fd006ae16",
     "patches": {
         "drupal/address_display": [
             {
@@ -283,6 +283,38 @@
                 "description": "Issue #3350698: make behaviours translatable",
                 "url": "https://www.drupal.org/files/issues/2023-03-28/3350698--3.patch",
                 "sha256": "8d4246f28e0794463b3132649af854d2eeaac16b149ee65c944b68bd21fa3dcf",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "drupal/pwa": [
+            {
+                "package": "drupal/pwa",
+                "description": "https://www.drupal.org/project/pwa/issues/3393713: URLs to cache validation fails for translated path aliases",
+                "url": "https://git.drupalcode.org/-/project/97353/uploads/128045824ac58ccbc1c98a504492e183/pwa-3393713-service-worker-form-isrouted.patch",
+                "sha256": "1e8d2f9923033f386affa7e1ad904bb0f699259d1fe9b9eb4f986182c4c61306",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            },
+            {
+                "package": "drupal/pwa",
+                "description": "https://www.drupal.org/project/pwa/issues/3622498: Offline fallback resolves to undefined instead of a Response when the offline page is missing from cache",
+                "url": "https://www.drupal.org/files/issues/2026-09-11/pwa-service-worker-offline-fallback-missing-cache-generic.patch",
+                "sha256": "23a29ba6b2cc06b5b301a34aae6ad8b8e9028c58311e9f1501cd3d828a146d62",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            },
+            {
+                "package": "drupal/pwa",
+                "description": "No upstream issue filed yet: ServiceWorkerController::fetchOfflinePageResources() reads the response body stream twice (once via (string) cast in the empty() check, again when the exhausted stream object is passed to loadHTML()), and the second read hangs indefinitely instead of returning",
+                "url": "https://git.drupalcode.org/-/project/97353/uploads/6efd9d2b6746970c4a76f8a3b0fb9a32/pwa-service-worker-asset-fetch-stream-double-read.patch",
+                "sha256": "1622c1d94fccf4a8af1311032c3b0fbc8ce420d532f7a2e343cfcfaed1c4bc1e",
                 "depth": 1,
                 "extra": {
                     "provenance": "root"

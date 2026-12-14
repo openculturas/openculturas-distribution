@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Drupal\openculturas_base\Hook;
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Extension\ThemeSettingsProvider;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\Plugin\Field\FieldType\EntityReferenceItem;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Template\Attribute;
 use Drupal\address\AddressInterface;
@@ -38,12 +41,18 @@ class OpenculturasBaseHooks {
    *   The entity type manager.
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entityRepository
    *   The entity repository.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   The module handler.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user.
    */
   public function __construct(
     protected RouteMatchInterface $routeMatch,
     protected ThemeSettingsProvider $themeSettingsProvider,
     protected EntityTypeManagerInterface $entityTypeManager,
     protected EntityRepositoryInterface $entityRepository,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected AccountProxyInterface $currentUser,
   ) {
   }
 
@@ -59,6 +68,15 @@ class OpenculturasBaseHooks {
         break;
       }
     }
+
+    // Drives the manifest <link> choice in html.html.twig: drupal/pwa's own
+    // config-driven /manifest.json when it will actually render its tags,
+    // the static per-theme favicons/site.webmanifest otherwise. Mirrors
+    // pwa_page_attachments()'s own gate (module enabled AND the current user
+    // has 'access pwa') exactly, since a user denied that permission would
+    // otherwise get neither set of tags at all.
+    $variables['pwa_enabled'] = $this->moduleHandler->moduleExists('pwa') && $this->currentUser->hasPermission('access pwa');
+    new CacheableMetadata()->addCacheContexts(['user.permissions'])->applyTo($variables);
   }
 
   /**

@@ -56,12 +56,17 @@ trait ModalTriggerTrait {
 
   /**
    * Creates a system_block_modal block_content entity with the CtA menu.
+   *
+   * @param array<string, mixed>|null $blockReference
+   *   The field_block_ref value. Defaults to the call-to-action menu block.
+   * @param int $delay
+   *   Seconds before the popover opens.
    */
-  protected function createSystemModalBlockContent(): BlockContentInterface {
+  protected function createSystemModalBlockContent(?array $blockReference = NULL, int $delay = 0): BlockContentInterface {
     $blockContent = $this->container->get('entity_type.manager')->getStorage('block_content')->create([
       'type' => 'system_block_modal',
       'info' => 'System modal test ' . $this->randomMachineName(),
-      'field_block_ref' => [
+      'field_block_ref' => $blockReference ?? [
         'plugin_id' => 'system_menu_block:call-to-action',
         'settings' => [
           'id' => 'system_menu_block:call-to-action',
@@ -74,7 +79,7 @@ trait ModalTriggerTrait {
         ],
       ],
       'field_modal_trigger_mode' => 'delay',
-      'field_modal_trigger_delay' => 0,
+      'field_modal_trigger_delay' => $delay,
       'field_modal_cooldown_days' => 0,
       'field_modal_permanent_dismiss' => FALSE,
     ]);

@@ -7,6 +7,7 @@ namespace Drupal\Tests\openculturas\ExistingSiteJavascript;
 use Behat\Mink\Driver\Selenium2Driver;
 use Drupal\Tests\openculturas\ExistingSiteJSTestBase;
 use Drupal\Tests\openculturas\Traits\ModalTriggerTrait;
+use Drupal\Tests\openculturas\Traits\PwaInstallPromptTrait;
 use Drupal\block_content\BlockContentInterface;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 class ModalTriggerTest extends ExistingSiteJSTestBase {
 
   use ModalTriggerTrait;
+  use PwaInstallPromptTrait;
 
   /**
    * The scroll floor of the modal-trigger script: cookiesjsr scrollLimit + 1.
@@ -157,6 +159,176 @@ class ModalTriggerTest extends ExistingSiteJSTestBase {
     $this->getSession()->wait(1500);
     $this->assertFalse($this->isPopoverOpen($popoverId), 'The delay runs again after the cookie settings layer closes.');
     $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens after the delay ran again.');
+  }
+
+  /**
+   * A popover with no visible content never paints.
+   *
+   * The PWA install CTA hides all its content until the browser offers an
+   * install prompt, which the test browser never does. modal-trigger.js
+   * shows the popover to measure the content and hides it again at once.
+   * The recorder counts every animation frame in which the popover is
+   * rendered with an opacity above 0.
+   */
+  public function testEmptyContentPopoverNeverPaints(): void {
+    $blockContent = $this->createInstallCtaModalBlockContent();
+    $popoverId = $this->visitPageWithModalTrigger($blockContent);
+
+    $this->getSession()->executeScript(sprintf(<<<'JS'
+      const popover = document.getElementById('%s');
+      window.ocTestPopover = {openToggles: 0, paintedFrames: 0, maximumOpacity: 0};
+      // The toggle event coalesces an open and a close in the same task, so
+      // count the synchronous beforetoggle event.
+      popover.addEventListener('beforetoggle', (event) => {
+        if (event.newState === 'open') {
+          window.ocTestPopover.openToggles++;
+        }
+      });
+      const record = () => {
+        if (popover.checkVisibility()) {
+          const opacity = parseFloat(getComputedStyle(popover).opacity);
+          if (opacity > 0) {
+            window.ocTestPopover.paintedFrames++;
+            window.ocTestPopover.maximumOpacity = Math.max(window.ocTestPopover.maximumOpacity, opacity);
+          }
+        }
+        requestAnimationFrame(record);
+      };
+      requestAnimationFrame(record);
+      JS, $popoverId));
+
+    $this->assertTrue($this->getSession()->wait(5000, 'window.ocTestPopover.openToggles > 0'), 'The trigger shows the popover to measure its content.');
+    // Wait longer than the open/close transition.
+    $this->getSession()->wait(1500);
+
+    $this->assertFalse($this->isPopoverOpen($popoverId), 'The popover with no visible content is closed.');
+    $this->assertSame(0, $this->getSession()->evaluateScript('window.ocTestPopover.paintedFrames'), sprintf('The popover is never painted. Maximum opacity: %s.', $this->getSession()->evaluateScript('window.ocTestPopover.maximumOpacity')));
+    $this->assertNull($this->getDismissal($blockContent), 'Hiding an empty popover writes no dismissal.');
+  }
+
+  /**
+   * An open popover closes when the app was installed.
+   *
+   * The PWA install CTA hides its content after `appinstalled`. The popover
+   * then closes, and no dismissal is written: the visitor did not close it.
+   */
+  public function testPopoverClosesWhenContentHidesAfterInstall(): void {
+    $blockContent = $this->createInstallCtaModalBlockContent();
+    $popoverId = $this->visitPageWithModalTrigger($blockContent);
+    $this->dispatchInstallPrompt();
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens with the install CTA.');
+
+    $this->dispatchAppInstalled();
+    $this->assertTrue($this->waitForPopoverState($popoverId, FALSE), 'The popover closes after the app was installed.');
+    $this->assertNull($this->getDismissal($blockContent), 'The close writes no dismissal.');
+  }
+
+  /**
+   * An open popover closes after the visitor's choice in the install prompt.
+   */
+  public function testPopoverClosesWhenContentHidesAfterInstallChoice(): void {
+    $blockContent = $this->createInstallCtaModalBlockContent();
+    $popoverId = $this->visitPageWithModalTrigger($blockContent);
+    $this->dispatchInstallPrompt();
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens with the install CTA.');
+
+    $this->click(sprintf('#%s .oc-pwa-install-cta__android-button', $popoverId));
+    $this->assertSame(1, $this->getPromptCalls(), 'The button opens the install prompt.');
+    $this->resolveInstallChoice('dismissed');
+    $this->assertTrue($this->waitForPopoverState($popoverId, FALSE), 'The popover closes after the visitor dismissed the install prompt.');
+    $this->assertNull($this->getDismissal($blockContent), 'The close writes no dismissal.');
+  }
+
+  /**
+   * A change inside an open popover keeps it open while the content shows.
+   */
+  public function testPopoverStaysOpenWhenContentStaysVisible(): void {
+    $blockContent = $this->createInstallCtaModalBlockContent();
+    $popoverId = $this->visitPageWithModalTrigger($blockContent);
+    $this->dispatchInstallPrompt();
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens with the install CTA.');
+
+    $this->getSession()->executeScript(sprintf("document.querySelector('#%s .oc-pwa-install-cta__android-button').classList.add('oc-test-changed');", $popoverId));
+    $this->getSession()->wait(1000);
+    $this->assertTrue($this->isPopoverOpen($popoverId), 'The popover stays open.');
+  }
+
+  /**
+   * A delay-mode popover opens when its content shows after the delay.
+   *
+   * Without an install prompt, the PWA install CTA has no visible content
+   * when the delay ends, so the popover is hidden again at once. The prompt
+   * that comes later shows the content, and the delay runs again.
+   */
+  public function testDelayModeOpensWhenContentShowsLater(): void {
+    $blockContent = $this->createInstallCtaModalBlockContent();
+    $popoverId = $this->visitPageWithModalTrigger($blockContent);
+    $this->recordPopoverOpenings($popoverId);
+
+    $this->assertTrue($this->getSession()->wait(5000, 'window.ocTestPopover.openToggles > 0'), 'The trigger ran with empty content.');
+    $this->assertFalse($this->isPopoverOpen($popoverId), 'The popover with empty content is closed.');
+
+    $this->dispatchInstallPrompt();
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens after its content shows.');
+  }
+
+  /**
+   * A scroll-mode popover opens when its content shows after the scroll.
+   */
+  public function testScrollModeOpensWhenContentShowsLater(): void {
+    $this->resizeWindow(1280, 800);
+    [$popoverId] = $this->visitPageWithModalTriggers([$this->createInstallCtaModalBlockContent('scroll')], TRUE, 3);
+    $this->recordPopoverOpenings($popoverId);
+
+    $this->getSession()->executeScript(sprintf("document.querySelector('[data-modal-trigger-popover=\"%s\"]').scrollIntoView({block: 'center'});", $popoverId));
+    $this->assertTrue($this->getSession()->wait(5000, 'window.ocTestPopover.openToggles > 0'), 'The trigger ran with empty content.');
+    $this->assertFalse($this->isPopoverOpen($popoverId), 'The popover with empty content is closed.');
+
+    $this->dispatchInstallPrompt();
+    $this->assertTrue($this->waitForPopoverState($popoverId, TRUE), 'The popover opens after its content shows.');
+  }
+
+  /**
+   * Counts the attempts to open the popover in window.ocTestPopover.
+   *
+   * The toggle event coalesces an open and a close in the same task, so this
+   * counts the synchronous beforetoggle event.
+   */
+  private function recordPopoverOpenings(string $popoverId): void {
+    $this->getSession()->executeScript(sprintf(<<<'JS'
+      window.ocTestPopover = {openToggles: 0};
+      document.getElementById('%s').addEventListener('beforetoggle', (event) => {
+        if (event.newState === 'open') {
+          window.ocTestPopover.openToggles++;
+        }
+      });
+      JS, $popoverId));
+  }
+
+  /**
+   * Creates a system_block_modal with the PWA install CTA.
+   *
+   * In 'delay' mode, the popover opens after 2 seconds, so a test can
+   * dispatch the install prompt first. The cooldown of 7 days makes a wrongly
+   * written dismissal visible.
+   *
+   * @param string $mode
+   *   The modal-trigger mode: 'delay' or 'scroll'.
+   */
+  private function createInstallCtaModalBlockContent(string $mode = 'delay'): BlockContentInterface {
+    $blockContent = $this->createSystemModalBlockContent([
+      'plugin_id' => 'openculturas_pwa_install_cta',
+      'settings' => [
+        'id' => 'openculturas_pwa_install_cta',
+        'label' => 'PWA install CTA',
+        'label_display' => '0',
+        'provider' => 'openculturas_pwa',
+      ],
+    ], 2);
+    $blockContent->set('field_modal_cooldown_days', 7);
+    $blockContent->set('field_modal_trigger_mode', $mode);
+    $blockContent->save();
+    return $blockContent;
   }
 
   /**

@@ -1,0 +1,18 @@
+name: 'OpenCulturas - PWA'
+type: module
+core_version_requirement: ^11
+description: 'Enables Progressive Web App support: installable manifest, offline fallback page, and add-to-home-screen prompt.'
+package: OpenCulturas
+version: 3.2.x-dev
+project: openculturas
+configure: openculturas_pwa.settings_overview
+lifecycle: experimental
+lifecycle_link: 'https://git.drupalcode.org/project/openculturas/-/work_items/3613644'
+dependencies:
+  - 'metatag:metatag_mobile'
+  - 'openculturas:openculturas_custom'
+  - 'pwa:pwa'
+  - 'pwa:pwa_service_worker'
+config_devel:
+  install:
+    - views.view.pwa_url_cache

@@ -111,7 +111,7 @@ a.leaflet-popup-close-button::before,
 .icon .fa-masks-theater::before,
 .icon .mask-happy::before, .copy::before,
 .clipboard::before,
-*[class*=copy-button]::before, .calendar .view-empty::before, .filter-collapsible > summary::before, .views-element-container header .button[href*="add/"]::before, .quick-info--toggle::before, .profile--picture::before, .header__burger--buttons::before, .breadcrumbs nav a::after, .media--view-mode-download a.file::before, .field--name-field-media-audio-file::before, .badge--peer::before, .teaser.entity--unpublished::after, a.leaflet-control-zoom-in::before, a.leaflet-control-zoom-out::before, .leaflet-control-resetview a::before, .leaflet-control-fullscreen a::before, .leaflet-control-locate a::before, .leaflet-control-geocoder-icon::before, .facet-item .is-active::before, .addtocal-toggle--wrapper .addtocal-toggle--trigger::before, .account-toggle--wrapper .button-popover-trigger::before, .block-views-exposed-filter-blocksearch-search-page .form-submit::before,
+*[class*=copy-button]::before, .calendar .view-empty::before, .filter-collapsible > summary::before, .views-element-container header .button[href*="add/"]::before, .quick-info--toggle::before, .profile--picture::before, .header__burger--buttons::before, .breadcrumbs nav a::after, .media--view-mode-download a.file::before, .field--name-field-media-audio-file::before, .badge--peer::before, .teaser.entity--unpublished::after, .path-offline .block-system-main-block::before, .oc-connection-status::before, .oc-connection-status--offline::before, a.leaflet-control-zoom-in::before, a.leaflet-control-zoom-out::before, .leaflet-control-resetview a::before, .leaflet-control-fullscreen a::before, .leaflet-control-locate a::before, .leaflet-control-geocoder-icon::before, .facet-item .is-active::before, .addtocal-toggle--wrapper .addtocal-toggle--trigger::before, .account-toggle--wrapper .button-popover-trigger::before, .block-views-exposed-filter-blocksearch-search-page .form-submit::before,
 .block-views-exposed-filter-blocksearch-search-input .form-submit::before, .search-toggle--wrapper .button-popover-trigger::before, .openculturas-map--reload::before, .language-toggle--wrapper .button-popover-trigger::before, .language-link::before, .dark-mode-toggle--popover-button::before, .mode-toggle.toggle-system::before,
 .dark-mode-toggle--popover-button[data-icon=system]::before, .mode-toggle.toggle-light::before,
 .dark-mode-toggle--popover-button[data-icon=light]::before, .mode-toggle.toggle-dark::before,
@@ -222,7 +222,7 @@ a.leaflet-popup-close-button::before,
 .icon .fa-masks-theater::before,
 .icon .mask-happy::before, .copy::before,
 .clipboard::before,
-[class*=copy-button]::before, .calendar .view-empty::before, .filter-collapsible > summary::before, .views-element-container header .button[href*="add/"]::before, .quick-info--toggle::before, .profile--picture::before, .header__burger--buttons::before, .media--view-mode-download a.file::before, .field--name-field-media-audio-file::before, .badge--peer::before, a.leaflet-control-zoom-in::before, a.leaflet-control-zoom-out::before, .leaflet-control-resetview a::before, .leaflet-control-fullscreen a::before, .leaflet-control-locate a::before, .leaflet-control-geocoder-icon::before, .facet-item .is-active::before, .addtocal-toggle--wrapper .addtocal-toggle--trigger::before, .account-toggle--wrapper .button-popover-trigger::before, .block-views-exposed-filter-blocksearch-search-page .form-submit::before,
+[class*=copy-button]::before, .calendar .view-empty::before, .filter-collapsible > summary::before, .views-element-container header .button[href*="add/"]::before, .quick-info--toggle::before, .profile--picture::before, .header__burger--buttons::before, .media--view-mode-download a.file::before, .field--name-field-media-audio-file::before, .badge--peer::before, .path-offline .block-system-main-block::before, .oc-connection-status::before, .oc-connection-status--offline::before, a.leaflet-control-zoom-in::before, a.leaflet-control-zoom-out::before, .leaflet-control-resetview a::before, .leaflet-control-fullscreen a::before, .leaflet-control-locate a::before, .leaflet-control-geocoder-icon::before, .facet-item .is-active::before, .addtocal-toggle--wrapper .addtocal-toggle--trigger::before, .account-toggle--wrapper .button-popover-trigger::before, .block-views-exposed-filter-blocksearch-search-page .form-submit::before,
 .block-views-exposed-filter-blocksearch-search-input .form-submit::before, .search-toggle--wrapper .button-popover-trigger::before, .openculturas-map--reload::before, .language-toggle--wrapper .button-popover-trigger::before, .language-link::before, .dark-mode-toggle--popover-button::before, .mode-toggle.toggle-system::before,
 .dark-mode-toggle--popover-button[data-icon=system]::before, .mode-toggle.toggle-light::before,
 .dark-mode-toggle--popover-button[data-icon=light]::before, .mode-toggle.toggle-dark::before,
@@ -2908,6 +2908,12 @@ details.error-with-backtrace summary {
   .dialog-wrapper {
     max-inline-size: 70%;
   }
+}
+
+dialog.modal[data-modal-trigger-measuring] {
+  transition: none;
+  pointer-events: none;
+  opacity: 0;
 }
 
 dialog form,
@@ -6112,6 +6118,27 @@ button:not([disabled]).shwpd::before {
   align-self: center;
   justify-self: end;
   margin: 0;
+}
+
+.path-offline main > div {
+  margin-inline: auto;
+  max-inline-size: 30rem;
+}
+
+.path-offline .block-system-main-block::before {
+  --icon-url: url("../sprite/oc-sprite.svg#plugs-light");
+}
+.path-offline .block-system-main-block::before {
+  background-color: var(--oc-color-primary);
+  inline-size: 6rem;
+  block-size: 6rem;
+}
+
+.oc-connection-status::before {
+  --icon-url: url("../sprite/oc-sprite.svg#plugs-connected-light");
+}
+.oc-connection-status--offline::before {
+  --icon-url: url("../sprite/oc-sprite.svg#plugs-light");
 }
 
 .slimselect {

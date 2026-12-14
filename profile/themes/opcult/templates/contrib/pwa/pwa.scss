@@ -1,0 +1,35 @@
+// ---------------------------------------
+// Progressive Web App
+// ---------------------------------------
+
+@use "../../../sass/abstracts" as *;
+
+// ---
+// Offline page
+
+.path-offline main > div {
+  margin-inline: auto;
+  max-inline-size: 30rem;
+}
+
+.path-offline .block-system-main-block {
+  @include icon(plugs);
+
+  &::before {
+    background-color: var(--oc-color-primary);
+    inline-size: 6rem;
+    block-size: 6rem;
+  }
+}
+
+// ---
+// Offline/back online status message
+// @todo check if rendered anywhere
+
+.oc-connection-status {
+  @include icon(plugs-connected);
+
+  &--offline {
+    @include icon(plugs);
+  }
+}

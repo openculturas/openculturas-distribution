@@ -39,8 +39,13 @@
     <title>{{ head_title|safe_join(' | ') }}</title>
     <css-placeholder token="{{ placeholder_token }}">
     <js-placeholder token="{{ placeholder_token }}">
+
     {# Favicon <link> tags are provided by the metatag_favicons defaults. #}
-    <link rel="manifest" href="{{ file_url(favicon_directory ~ '/site.webmanifest') }}" />
+    {# The pwa module attaches its own manifest <link>  so this static
+       fallback only renders as long as the module is off. #}
+    {% if not pwa_enabled %}
+      <link rel="manifest" href="{{ file_url(favicon_directory ~ '/site.webmanifest') }}" />
+    {% endif %}
 
   </head>
   <body{{ attributes.addClass(body_classes) }}>

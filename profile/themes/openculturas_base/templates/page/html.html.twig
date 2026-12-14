@@ -41,11 +41,14 @@
     <js-placeholder token="{{ placeholder_token }}">
 
     {# Icon <link> tags are provided by the metatag_favicons defaults. #}
-    <link rel="mask-icon" href="{{ file_url(favicon_directory ~ '/safari-pinned-tab.svg') }}" color="#9e1981">
     <meta name="msapplication-TileColor" content="#9e1981">
     <meta name="msapplication-config" content="{{ file_url(favicon_directory ~ '/browserconfig.xml') }}">
-    <meta name="theme-color" content="#ffffff">
-    <link rel="manifest" href="{{ file_url(favicon_directory ~ '/site.webmanifest') }}" crossorigin="use-credentials">
+    {# The pwa module attaches its own manifest <link> and theme color so this static
+       fallback only renders as long as the module is off. #}
+    {% if not pwa_enabled %}
+      <meta name="theme-color" content="#ffffff">
+      <link rel="manifest" href="{{ file_url(favicon_directory ~ '/site.webmanifest') }}" crossorigin="use-credentials">
+    {% endif %}
   </head>
   <body{{ attributes.addClass(body_classes) }}>
     {#

@@ -285,6 +285,10 @@ config; resolve them at runtime via `extension.list.theme` /
 - Editing a `.po` file has no effect on the local site until it is imported:
   `ddev drush locale:import de profiles/contrib/openculturas-profile/modules/custom/openculturas_custom/translations/de.po --override=all`
   (path relative to the web root).
+- Use typographic punctuation in translatable strings: curly quotes (`’` for
+  apostrophes, `“ ”` for double quotes — or German `„ “` in `.po` `msgstr`
+  translations) and a real ellipsis (`…`) instead of three dots, never
+  straight `'`/`"`/`...`.
 
 ### Patching
 

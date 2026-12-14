@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * Default theme implementation for the PWA install CTA block.
+ *
+ * Both segments are hidden by default; JS reveals whichever one applies,
+ * see js/install-cta.js.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="oc-pwa-install-cta">
+  <div class="oc-pwa-install-cta__segment oc-pwa-install-cta__segment--android">
+    {{ android_intro_text }}
+    <button type="button" class="button button--primary oc-pwa-install-cta__android-button">{{ android_button_text }}</button>
+  </div>
+  <div class="oc-pwa-install-cta__segment oc-pwa-install-cta__segment--ios">
+    {{ ios_intro_text }}
+  </div>
+</div>

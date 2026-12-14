@@ -1,0 +1,27 @@
+openculturas_pwa.settings_overview:
+  title: 'OpenCulturas - PWA'
+  description: 'Overview of OpenCulturas-specific Progressive Web App configuration, gathered from across several modules.'
+  parent: system.admin_config_services
+  route_name: openculturas_pwa.settings_overview
+
+openculturas_pwa.settings_overview.manifest_service_worker:
+  title: 'Manifest & Service Worker'
+  description: 'Configure the PWA manifest and Service Worker (offline cache) settings.'
+  parent: openculturas_pwa.settings_overview
+  route_name: pwa.config
+
+openculturas_pwa.settings_overview.url_cache_view:
+  title: 'PWA URL Cache view'
+  description: 'Feeds additional content URLs into the Service Worker cache alongside the ones configured above.'
+  parent: openculturas_pwa.settings_overview
+  route_name: entity.view.edit_form
+  route_parameters:
+    view: pwa_url_cache
+
+openculturas_pwa.settings_overview.metatags:
+  title: 'Apple meta tags'
+  description: 'Configure Apple-specific install behaviour (home screen title, status bar style) via the global Metatag defaults.'
+  parent: openculturas_pwa.settings_overview
+  route_name: entity.metatag_defaults.edit_form
+  route_parameters:
+    metatag_defaults: global

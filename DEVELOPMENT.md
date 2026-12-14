@@ -29,6 +29,7 @@ Avoid CDN/3rd-party calls (we advocate/endorse the strict European privacy laws)
 ## English first
 
 * Build english first and make any text string translatable (even when it's visually hidden)
+* Use typographic punctuation: curly quotes (’ for apostrophes, “ ” for double quotes — or German „ “ in translations) and a real ellipsis (…) instead of three dots.
 * Comment your code
 
 ## Freedom of choice: avoid dependencies

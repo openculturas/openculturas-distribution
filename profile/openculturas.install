@@ -377,10 +377,11 @@ function openculturas_update_10130(): void {
 
 /**
  * Re-resolves Gin's favicon path via the active theme extension path.
+ *
+ * Replaces the previous downstream-only hardcoded path, which also pointed
+ * at openculturas_base instead of opcult.
  */
 function openculturas_update_10131(): void {
-  // Replaces the previous downstream-only hardcoded path, which also pointed
-  // at openculturas_base instead of opcult.
   $faviconsPath = GetThemeFaviconsPath::getPath('opcult');
   if ($faviconsPath !== NULL) {
     $config = \Drupal::configFactory()->getEditable('gin.settings');
@@ -391,10 +392,12 @@ function openculturas_update_10131(): void {
 
 /**
  * Enables metatag_favicons and seeds the default favicon icon tags.
+ *
+ * Favicon <link> tags are now rendered by metatag_favicons instead of
+ * hardcoded theme markup. Only fills in tags that aren't already set, so
+ * sites that already customized any of these keys keep their own value.
  */
 function openculturas_update_10132(): void {
-  // Favicon <link> tags are now rendered by metatag_favicons instead of
-  // hardcoded theme markup.
   /** @var \Drupal\Core\Extension\ModuleInstallerInterface $module_installer */
   $module_installer = \Drupal::service('module_installer');
   if (!\Drupal::moduleHandler()->moduleExists('metatag_favicons')) {
@@ -405,13 +408,15 @@ function openculturas_update_10132(): void {
   $tags = $config->get('tags');
   $tags = is_array($tags) ? $tags : [];
 
-  // Only fills in tags that aren't already set, so sites that already
-  // customized any of these keys keep their own value.
   $defaults = [
     'shortcut_icon' => '[site:favicon-shortcut-icon]',
     'icon_96x96' => '[site:favicon-path]/favicon-96x96.png',
     'apple_touch_icon' => '[site:favicon-path]/apple-touch-icon.png',
     'svg_icon' => '[site:favicon-path]/favicon.svg',
+    'mask_icon' => [
+      'href' => '[site:favicon-path]/safari-pinned-tab.svg',
+      'color' => '#9d1980',
+    ],
   ];
   $changed = FALSE;
   foreach ($defaults as $key => $value) {

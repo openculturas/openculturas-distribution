@@ -21,6 +21,17 @@ dialog.modal,
   }
 }
 
+// modal-trigger.js briefly shows the popover to measure its content before
+// deciding whether to keep it open. This suppresses %dialog-wrapper's own
+// open/close transition and opacity for that window, so an empty popover
+// never visibly flashes open and closed again.
+// Does not work with visibility:hidden or display:none
+dialog.modal[data-modal-trigger-measuring] {
+  transition: none;
+  pointer-events: none;
+  opacity: 0;
+}
+
 dialog,
 .ui-dialog {
   form {
