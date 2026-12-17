@@ -66,30 +66,8 @@ function openculturas_discussions_install(bool $is_syncing): void {
     $role->save();
   }
 
-  /** @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entity_display */
-  $entity_display = \Drupal::service('entity_display.repository');
-
-  $bundles = ['event', 'location', 'profile', 'article'];
-  foreach ($bundles as $bundle) {
-    // Form displays.
-    $display = $entity_display->getFormDisplay('node', $bundle, 'bulk_edit');
-    if (!$display->isNew()) {
-      $display->setComponent('field_comments_mode', ['weight' => 5]);
-      $display->save();
-    }
-
-    $display = $entity_display->getFormDisplay('node', $bundle, 'default');
-    if (!$display->isNew()) {
-      $display->setComponent('field_comments_mode', ['weight' => 1]);
-      $settings = $display->getThirdPartySetting('field_group', 'group_administrative');
-      if (is_array($settings)) {
-        $settings['children'][] = 'field_comments_mode';
-        $settings['children'] = array_values($settings['children']);
-        $display->setThirdPartySetting('field_group', 'group_administrative', $settings);
-      }
-
-      $display->save();
-    }
+  foreach (['event', 'location', 'profile', 'article'] as $bundle) {
+    InstallerHelper::addCommentsModeWidget($bundle);
   }
 
   $view = Views::getView('moderated_content');

@@ -24,39 +24,50 @@ function openculturas_section_install(bool $is_syncing): void {
     'location' => 'group_location_tab_advanced',
     'profile' => 'group_profile_tab_advanced',
   ];
-  /** @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entityDisplayRepository */
-  $entityDisplayRepository = \Drupal::service('entity_display.repository');
   foreach ($bundles as $bundle => $field_group_id) {
-    $formDisplay = $entityDisplayRepository->getFormDisplay('node', $bundle);
-    /** @var array{region:string,children: list<string>}|null $field_group */
-    $field_group = $formDisplay->getThirdPartySetting('field_group', $field_group_id);
-    if (is_array($field_group) && $field_group['region'] === 'content') {
-      $formDisplay->setComponent('field_section', [
-        'type' => 'options_buttons',
-      ]);
-      $field_group['children'][] = 'field_section';
-      $field_group['children'] = array_values(array_unique($field_group['children']));
-      $formDisplay->setThirdPartySetting('field_group', $field_group_id, $field_group);
-      $weight = 0;
-      foreach ($field_group['children'] as $child_id) {
-        if ($componentOptions = $formDisplay->getComponent($child_id)) {
-          $componentOptions['weight'] = ++$weight;
-          $formDisplay->setComponent($child_id, $componentOptions);
-        }
-      }
-
-      $formDisplay->save();
-    }
-
-    $formDisplay = $entityDisplayRepository->getFormDisplay('node', $bundle, 'bulk_edit');
-    $formDisplay->setComponent('field_section', [
-      'type' => 'options_buttons',
-    ]);
-    $formDisplay->save();
-
+    _openculturas_section_add_form_widget($bundle, $field_group_id);
   }
 
   openculturas_section_set_term_reference_allowed(TRUE);
+}
+
+/**
+ * Adds the "field_section" widget to the node form displays of a bundle.
+ *
+ * @param string $bundle
+ *   The node bundle.
+ * @param string $field_group_id
+ *   The field group of the default form display that gets the widget.
+ */
+function _openculturas_section_add_form_widget(string $bundle, string $field_group_id): void {
+  /** @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entityDisplayRepository */
+  $entityDisplayRepository = \Drupal::service('entity_display.repository');
+  $formDisplay = $entityDisplayRepository->getFormDisplay('node', $bundle);
+  /** @var array{region:string,children: list<string>}|null $field_group */
+  $field_group = $formDisplay->getThirdPartySetting('field_group', $field_group_id);
+  if (is_array($field_group) && $field_group['region'] === 'content') {
+    $formDisplay->setComponent('field_section', [
+      'type' => 'options_buttons',
+    ]);
+    $field_group['children'][] = 'field_section';
+    $field_group['children'] = array_values(array_unique($field_group['children']));
+    $formDisplay->setThirdPartySetting('field_group', $field_group_id, $field_group);
+    $weight = 0;
+    foreach ($field_group['children'] as $child_id) {
+      if ($componentOptions = $formDisplay->getComponent($child_id)) {
+        $componentOptions['weight'] = ++$weight;
+        $formDisplay->setComponent($child_id, $componentOptions);
+      }
+    }
+
+    $formDisplay->save();
+  }
+
+  $formDisplay = $entityDisplayRepository->getFormDisplay('node', $bundle, 'bulk_edit');
+  $formDisplay->setComponent('field_section', [
+    'type' => 'options_buttons',
+  ]);
+  $formDisplay->save();
 }
 
 /**
