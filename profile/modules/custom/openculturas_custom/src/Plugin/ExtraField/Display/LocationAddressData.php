@@ -19,6 +19,7 @@ use function is_array;
   description: new TranslatableMarkup("Field field_address_data from field_location reference"),
   bundles: [
     "node.date",
+    "node.event",
   ],
   visible: FALSE,
 )]

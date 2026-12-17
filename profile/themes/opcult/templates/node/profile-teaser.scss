@@ -63,11 +63,18 @@ article.profile-teaser {
 // Container initialization see _layout-builder.scss
 
 @container (width < 20rem) {
-  .profile-teaser.node--view-mode-teaser {
-    flex-flow: column;
-    justify-content: center;
-    gap: 0;
-    text-align: center;
+  .profile-teaser {
+    &.node--view-mode-contact,
+    &.node--view-mode-teaser {
+      flex-flow: column;
+      justify-content: center;
+      gap: 0;
+      text-align: center;
+    }
+
+    .contact-data {
+      text-align: start;
+    }
   }
 
   .profile--content {

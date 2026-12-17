@@ -218,7 +218,9 @@ final class ScenarioEConfigDeploymentTest extends LifecycleBase {
    * dumps must match, except where a difference has a cause in the code. The
    * configuration is compared only for the objects the UI path changed
    * compared with S1, since those are the objects the modules and their forms
-   * worked on. Other differences are written to the observation file.
+   * worked on, except core.extension, for which only the modules the UI path
+   * enabled are compared. Other differences are written to the observation
+   * file.
    */
   private function assertMatchesUiPath(): void {
     if (!$this->recorder->hasPhase(self::UI_PATH_END_STATE)) {
@@ -236,6 +238,10 @@ final class ScenarioEConfigDeploymentTest extends LifecycleBase {
     foreach ($this->recordedDataFiles() as $relativePath) {
       $ui = $this->recorder->readDump(self::UI_PATH_END_STATE, $relativePath);
       $deploy = $this->recorder->readDump('E2', $relativePath);
+      if ($relativePath === 'data/file_usage.txt') {
+        $ui = $this->withoutParagraphsTypeIconCount($ui);
+        $deploy = $this->withoutParagraphsTypeIconCount($deploy);
+      }
 
       $observations[] = sprintf('%s: %s', $relativePath, $ui === $deploy ? 'identical' : 'DIFFERENT');
       if ($ui !== $deploy) {
@@ -247,12 +253,23 @@ final class ScenarioEConfigDeploymentTest extends LifecycleBase {
     $touchedByUiPath = array_keys($this->configDifferences(self::UI_PATH_END_STATE, 'S1'));
     $configuration = $this->configDifferencesOfChangedObjects('E2', self::UI_PATH_END_STATE, self::UI_PATH_END_STATE, 'S1');
 
+    // The deploy installs the module list of this site's config/sync, which
+    // also holds its development modules, so core.extension cannot match as a
+    // whole. Only the modules the UI path enabled are compared, see below.
+    unset($configuration['touched']['core.extension']);
+    $enabledByUiPath = array_values(array_diff($this->enabledModulesIn(self::UI_PATH_END_STATE), $this->enabledModulesIn('S1')));
+    $missingAfterDeploy = array_values(array_diff($enabledByUiPath, $this->enabledModulesIn('E2')));
+
     $observations[] = '';
     $observations[] = sprintf('Configuration objects the UI path changed compared with S1: %d', count($touchedByUiPath));
     $observations[] = implode("\n", $touchedByUiPath);
     $observations[] = '';
     $observations[] = sprintf('Configuration objects that differ between the deploy path and the UI path, and that the UI path did not change: %d', count($configuration['untouched']));
     $observations[] = implode("\n", $configuration['untouched']);
+
+    $observations[] = '';
+    $observations[] = sprintf('Modules the UI path enabled compared with S1: %s', implode(', ', $enabledByUiPath));
+    $observations[] = sprintf('Of these, not enabled on the deploy path: %s', $missingAfterDeploy === [] ? '(none)' : implode(', ', $missingAfterDeploy));
 
     file_put_contents($this->observationPath('scenario-E-comparison.txt'), implode("\n", $observations) . "\n");
 
@@ -266,8 +283,44 @@ final class ScenarioEConfigDeploymentTest extends LifecycleBase {
 
     $this->assertSame(
       [],
+      $missingAfterDeploy,
+      'Every module the UI path enabled compared with S1 is enabled on the deploy path too.',
+    );
+
+    $this->assertSame(
+      [],
       $configuration['touched'],
       'Every configuration object the UI path changed compared with S1 holds the same normalised state on the deploy path as on the UI path (see scenario-E-comparison.txt).',
+    );
+  }
+
+  /**
+   * Removes the usage count from the icon usage rows of paragraph types.
+   *
+   * A post-update that adds a paragraph type creates it without the uuid of
+   * config/sync. The deploy imports config/sync, finds a different uuid and
+   * deletes and re-creates the type. ParagraphsType::postSave() adds an icon
+   * usage on every create, and nothing removes the usage on delete, so the
+   * deploy path counts one usage more than the UI path. The row itself is
+   * still compared, so a type that loses its icon usage fails.
+   *
+   * @param list<string> $lines
+   *   The file usage lines: fid, module, type, id and count, tab-separated.
+   *
+   * @return list<string>
+   *   The same lines, paragraph type rows without the count.
+   */
+  private function withoutParagraphsTypeIconCount(array $lines): array {
+    return array_map(
+      static function (string $line): string {
+        $columns = explode("\t", $line);
+        if (count($columns) === 5 && $columns[1] === 'paragraphs' && $columns[2] === 'paragraphs_type') {
+          return implode("\t", array_slice($columns, 0, 4));
+        }
+
+        return $line;
+      },
+      $lines,
     );
   }
 

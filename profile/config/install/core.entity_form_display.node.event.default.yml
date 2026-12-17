@@ -2,18 +2,23 @@ langcode: en
 status: true
 dependencies:
   config:
+    - core.entity_form_mode.node.compact
     - field.field.node.event.body
     - field.field.node.event.field_accessibility
     - field.field.node.event.field_allow_claiming
+    - field.field.node.event.field_attendance_mode
     - field.field.node.event.field_bookable_info
     - field.field.node.event.field_category
     - field.field.node.event.field_duration
     - field.field.node.event.field_gallery
     - field.field.node.event.field_inlanguage
     - field.field.node.event.field_is_bookable
+    - field.field.node.event.field_location
+    - field.field.node.event.field_location_virtual
     - field.field.node.event.field_mention_by_art_view_ref
     - field.field.node.event.field_min_age
     - field.field.node.event.field_mood_image
+    - field.field.node.event.field_organizer
     - field.field.node.event.field_past_dates_view_ref
     - field.field.node.event.field_people_reference
     - field.field.node.event.field_press_quotes
@@ -30,10 +35,12 @@ dependencies:
   module:
     - allowed_formats
     - choices
+    - conditional_fields
     - content_moderation
     - datetime_extras
     - duration_field
     - field_group
+    - ief_complex_open
     - languagefield
     - link
     - media_library
@@ -163,6 +170,7 @@ third_party_settings:
         - field_duration
         - field_inlanguage
         - field_press_quotes
+        - group_date_defaults
       label: Advanced
       region: content
       parent_name: group_event_tabs_container
@@ -196,6 +204,24 @@ third_party_settings:
         effect: none
         speed: fast
         required_fields: true
+    group_date_defaults:
+      children:
+        - field_attendance_mode
+        - field_location_virtual
+        - field_location
+        - field_organizer
+      label: 'Date defaults'
+      region: content
+      parent_name: group_event_tab_advanced
+      weight: 9
+      format_type: fieldset
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        description: ''
+        required_fields: false
 id: node.event.default
 targetEntityType: node
 bundle: event
@@ -255,6 +281,12 @@ content:
     region: content
     settings:
       display_label: true
+    third_party_settings: {  }
+  field_attendance_mode:
+    type: options_select
+    weight: 3
+    region: content
+    settings: {  }
     third_party_settings: {  }
   field_bookable_info:
     type: paragraphs
@@ -332,6 +364,89 @@ content:
     settings:
       display_label: true
     third_party_settings: {  }
+  field_location:
+    type: inline_entity_form_complex_open
+    weight: 5
+    region: content
+    settings:
+      form_mode: compact
+      override_labels: true
+      label_singular: Location
+      label_plural: Locations
+      allow_new: true
+      allow_existing: true
+      match_operator: CONTAINS
+      allow_duplicate: false
+      collapsible: false
+      collapsed: false
+      revision: false
+      removed_reference: keep
+      bundle: ''
+    third_party_settings:
+      conditional_fields:
+        6c52f6b1-20cf-44fc-9122-4fa67d18ad8e:
+          entity_type: node
+          bundle: event
+          dependee: field_attendance_mode
+          settings:
+            state: '!visible'
+            reset: false
+            condition: value
+            grouping: AND
+            values_set: 1
+            value: ''
+            values: {  }
+            value_form:
+              -
+                value: OnlineEventAttendanceMode
+            effect: show
+            effect_options: {  }
+            selector: ''
+        e496761e-2b04-40d2-9dad-e392c395f365:
+          entity_type: node
+          bundle: event
+          dependee: field_attendance_mode
+          settings:
+            state: required
+            reset: false
+            condition: value
+            grouping: AND
+            values_set: 1
+            value: ''
+            values: {  }
+            value_form:
+              -
+                value: OfflineEventAttendanceMode
+            effect: show
+            effect_options: {  }
+            selector: ''
+  field_location_virtual:
+    type: link_default
+    weight: 4
+    region: content
+    settings:
+      placeholder_url: ''
+      placeholder_title: ''
+    third_party_settings:
+      conditional_fields:
+        26628d31-6301-47da-8bc0-c2fe8a6c7e98:
+          entity_type: node
+          bundle: event
+          dependee: field_attendance_mode
+          settings:
+            state: '!visible'
+            reset: false
+            condition: value
+            grouping: AND
+            values_set: 1
+            value: ''
+            values: {  }
+            value_form:
+              -
+                value: OfflineEventAttendanceMode
+            effect: show
+            effect_options: {  }
+            selector: ''
   field_min_age:
     type: number
     weight: 2
@@ -348,6 +463,16 @@ content:
     third_party_settings:
       media_library_edit:
         show_edit: true
+  field_organizer:
+    type: entity_reference_autocomplete
+    weight: 6
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 20
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
   field_people_reference:
     type: paragraphs
     weight: 26

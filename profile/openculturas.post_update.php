@@ -17,8 +17,11 @@ use Drupal\field\FieldConfigInterface;
 use Drupal\field\FieldStorageConfigInterface;
 use Drupal\image\ImageEffectInterface;
 use Drupal\layout_builder\Entity\LayoutEntityDisplayInterface;
+use Drupal\layout_builder\Section;
+use Drupal\layout_builder\SectionComponent;
 use Drupal\openculturas_discussions\InstallerHelper;
 use Drupal\update_helper\ConfigName;
+use Drupal\update_helper\UpdateLogger;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupal\views\ViewEntityInterface;
@@ -1404,4 +1407,286 @@ function openculturas_post_update_paragraph_untranslatable_fields_hide(): string
   }
 
   return $logger->output();
+}
+
+/**
+ * Builds the "Location" Layout Builder section added to event displays.
+ *
+ * @see openculturas_post_update_event_location_defaults()
+ */
+function _openculturas_post_update_event_location_section(): Section {
+  $attendanceMode = new SectionComponent('72bb46cd-d148-4dce-a4c2-4c4f7d44db0e', 'first', [
+    'id' => 'field_block:node:event:field_attendance_mode',
+    'label' => 'Location',
+    'label_display' => 'visible',
+    'provider' => 'layout_builder',
+    'context_mapping' => [
+      'entity' => 'layout_builder.entity',
+      'view_mode' => 'view_mode',
+    ],
+    'formatter' => [
+      'type' => 'list_default',
+      'label' => 'inline',
+      'settings' => [],
+      'third_party_settings' => ['field_formatter_class' => ['class' => '']],
+    ],
+  ]);
+  $attendanceMode->setWeight(0);
+
+  $locationVirtual = new SectionComponent('7e2d9bfe-d660-4cb5-a3f6-1e92e9e4c5e9', 'first', [
+    'id' => 'field_block:node:event:field_location_virtual',
+    'label_display' => '0',
+    'context_mapping' => ['entity' => 'layout_builder.entity'],
+    'formatter' => [
+      'type' => 'link',
+      'label' => 'inline',
+      'settings' => [
+        'trim_length' => 80,
+        'url_only' => FALSE,
+        'url_plain' => FALSE,
+        'rel' => '0',
+        'target' => '0',
+      ],
+      'third_party_settings' => ['field_formatter_class' => ['class' => '']],
+    ],
+  ]);
+  $locationVirtual->setWeight(1);
+
+  $location = new SectionComponent('482e9477-d223-453f-b508-d29b339842d8', 'first', [
+    'id' => 'field_block:node:event:field_location',
+    'label_display' => '0',
+    'context_mapping' => ['entity' => 'layout_builder.entity'],
+    'formatter' => [
+      'type' => 'entity_reference_entity_view',
+      'label' => 'hidden',
+      'settings' => ['view_mode' => 'compact', 'link' => FALSE],
+      'third_party_settings' => ['field_formatter_class' => ['class' => '']],
+    ],
+  ]);
+  $location->setWeight(2);
+
+  $addressData = new SectionComponent('3a548c4e-1950-4872-a92c-bba997a3e55f', 'first', [
+    'id' => 'extra_field_block:node:event:extra_field_location_address_data',
+    'label' => 'Address data',
+    'label_display' => '0',
+    'provider' => 'layout_builder',
+    'context_mapping' => ['entity' => 'layout_builder.entity'],
+    'formatter' => ['settings' => [], 'third_party_settings' => []],
+  ], [
+    'component_attributes' => [
+      'block_attributes' => ['id' => '', 'class' => 'space-before', 'style' => '', 'data' => ''],
+      'block_title_attributes' => ['id' => '', 'class' => '', 'style' => '', 'data' => ''],
+      'block_content_attributes' => ['id' => '', 'class' => '', 'style' => '', 'data' => ''],
+    ],
+  ]);
+  $addressData->setWeight(3);
+
+  $organizer = new SectionComponent('675325c1-d3c2-4ca2-85f0-d25a8cee478a', 'second', [
+    'id' => 'field_block:node:event:field_organizer',
+    'label' => 'Organizer',
+    'label_display' => '0',
+    'provider' => 'layout_builder',
+    'context_mapping' => [
+      'entity' => 'layout_builder.entity',
+      'view_mode' => 'view_mode',
+    ],
+    'formatter' => [
+      'type' => 'entity_reference_entity_view',
+      'label' => 'above',
+      'settings' => ['view_mode' => 'teaser'],
+      'third_party_settings' => ['field_formatter_class' => ['class' => '']],
+    ],
+  ]);
+  $organizer->setWeight(0);
+
+  return new Section('layout_oc2col_section', [
+    'label' => 'Location',
+    'context_mapping' => [],
+    'layout_custom_classes' => '',
+    'first' => ['layout_custom_classes' => ''],
+    'second' => ['layout_custom_classes' => 'section--aside'],
+    'layout_bg_color' => '',
+    'layout_id' => 'location',
+  ], [$attendanceMode, $location, $locationVirtual, $organizer, $addressData]);
+}
+
+/**
+ * Inserts the "Location" section into one event display, unless already present.
+ *
+ * A display without Layout Builder (the classic display) does not show the
+ * new fields, so it gets no section.
+ *
+ * @see openculturas_post_update_event_location_defaults()
+ */
+function _openculturas_post_update_event_location_section_insert(string $displayId, UpdateLogger $logger): void {
+  /** @var \Drupal\Core\Entity\EntityStorageInterface $displayStorage */
+  $displayStorage = \Drupal::entityTypeManager()->getStorage('entity_view_display');
+  $display = $displayStorage->load($displayId);
+  if ($display === NULL) {
+    $logger->notice(sprintf('SKIPPED. Display %s not found.', $displayId));
+    return;
+  }
+
+  if (!$display instanceof LayoutEntityDisplayInterface || !$display->isLayoutBuilderEnabled()) {
+    $logger->notice(sprintf('SKIPPED. Layout Builder is not enabled for the %s display.', $displayId));
+    return;
+  }
+
+  foreach ($display->getSections() as $section) {
+    foreach ($section->getComponents() as $component) {
+      if ($component->getUuid() === '3a548c4e-1950-4872-a92c-bba997a3e55f') {
+        $logger->notice(sprintf('SKIPPED. "Location" section already exists in %s display.', $displayId));
+        return;
+      }
+    }
+  }
+
+  $insertDelta = NULL;
+  foreach ($display->getSections() as $delta => $section) {
+    if (($section->getLayoutSettings()['layout_id'] ?? NULL) === 'mentions') {
+      $insertDelta = (int) $delta;
+      break;
+    }
+  }
+
+  if ($insertDelta === NULL) {
+    $logger->warning(sprintf('"mentions" section not found in %s display, appending "Location" section at the end instead.', $displayId));
+    $display->appendSection(_openculturas_post_update_event_location_section());
+  }
+  else {
+    $display->insertSection($insertDelta, _openculturas_post_update_event_location_section());
+  }
+
+  $display->save();
+  $logger->info(sprintf('Added the "Location" section to the %s display.', $displayId));
+}
+
+/**
+ * Adds the new event fields to one event form display.
+ *
+ * Adds only the components of field_attendance_mode, field_location_virtual,
+ * field_location and field_organizer. Their settings and weights come from
+ * the shipped display. All other components keep the configuration of the
+ * site, including widgets that other modules added.
+ *
+ * In the "default" form mode, the shipped display puts the fields into the
+ * "group_date_defaults" field group. This group is added as a child of its
+ * parent group in the shipped display.
+ *
+ * @see openculturas_post_update_event_location_defaults()
+ */
+function _openculturas_post_update_event_location_form_insert(string $formMode, UpdateLogger $logger): void {
+  /** @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entityDisplayRepository */
+  $entityDisplayRepository = \Drupal::service('entity_display.repository');
+  $formDisplay = $entityDisplayRepository->getFormDisplay('node', 'event', $formMode);
+  if ($formDisplay->getComponent('field_location') !== NULL) {
+    $logger->notice(sprintf('SKIPPED. field_location already present on node.event.%s.', $formMode));
+    return;
+  }
+
+  /** @var \Drupal\config_update\ConfigReverter $configUpdater */
+  $configUpdater = \Drupal::service('config_update.config_update');
+  $configName = ConfigName::createByFullName('core.entity_form_display.node.event.' . $formMode);
+  $shipped = $configUpdater->getFromExtension($configName->getType(), $configName->getName());
+  if ($shipped === FALSE) {
+    $logger->warning(sprintf('SKIPPED. No shipped config found for node.event.%s.', $formMode));
+    return;
+  }
+
+  foreach (['field_attendance_mode', 'field_location_virtual', 'field_location', 'field_organizer'] as $fieldName) {
+    if (isset($shipped['content'][$fieldName])) {
+      $formDisplay->setComponent($fieldName, $shipped['content'][$fieldName]);
+    }
+  }
+
+  // Only the "default" form mode has the "group_date_defaults" field group.
+  // The "bulk_edit" form mode has no field groups.
+  $fieldGroup = $shipped['third_party_settings']['field_group']['group_date_defaults'] ?? NULL;
+  if (is_array($fieldGroup)) {
+    $formDisplay->setThirdPartySetting('field_group', 'group_date_defaults', $fieldGroup);
+
+    $parentGroup = $formDisplay->getThirdPartySetting('field_group', $fieldGroup['parent_name']);
+    if (is_array($parentGroup)) {
+      $parentGroup['children'][] = 'group_date_defaults';
+      $parentGroup['children'] = array_values(array_unique($parentGroup['children']));
+      $formDisplay->setThirdPartySetting('field_group', $fieldGroup['parent_name'], $parentGroup);
+    }
+    else {
+      $logger->warning(sprintf('"%s" group not found on node.event.%s, "group_date_defaults" was added without a parent.', $fieldGroup['parent_name'], $formMode));
+    }
+  }
+
+  $formDisplay->save();
+  $logger->info(sprintf('Added field_location and its sibling fields to node.event.%s.', $formMode));
+}
+
+/**
+ * Adds "field_location" and its sibling fields to the event bundle.
+ */
+function openculturas_post_update_event_location_defaults(): string {
+  /** @var \Drupal\update_helper\UpdateLogger $logger */
+  $logger = \Drupal::service('update_helper.logger');
+
+  $output = _openculturas_post_update_import_or_revert_config([
+    'field.field.node.event.field_location',
+    'field.field.node.event.field_attendance_mode',
+    'field.field.node.event.field_location_virtual',
+    'field.field.node.event.field_organizer',
+  ]);
+
+  $output .= _openculturas_post_update_pin_config_uuid([
+    'field.field.node.event.field_location' => '0b49f4fc-e108-4db6-979e-e25f6d226d21',
+    'field.field.node.event.field_attendance_mode' => '12546fad-03ad-42e9-b901-5c4167643f01',
+    'field.field.node.event.field_location_virtual' => '3efd48d3-031a-41de-b701-9eadae3ba553',
+    'field.field.node.event.field_organizer' => 'ac2b5895-7b6a-47c5-8bf9-0e7e7ce24ade',
+  ]);
+
+  // Other view displays need no update.
+  $output .= _openculturas_post_update_import_or_revert_config([
+    'core.entity_view_display.node.event.teaser',
+    'core.entity_view_display.node.event.teaser_big',
+  ], TRUE);
+
+  // "default" and "bulk_edit" might have been customized,
+  // so the new fields are inserted surgically.
+  foreach (['default', 'bulk_edit'] as $formMode) {
+    _openculturas_post_update_event_location_form_insert($formMode, $logger);
+  }
+
+  // Sites likely customized these Layout Builder displays, so they only get
+  // the new section.
+  _openculturas_post_update_event_location_section_insert('node.event.full', $logger);
+  if (_openculturas_post_update_event_full_lb_is_unused_template()) {
+    $output .= _openculturas_post_update_import_or_revert_config([
+      'core.entity_view_display.node.event.full_lb',
+    ], TRUE);
+  }
+  else {
+    _openculturas_post_update_event_location_section_insert('node.event.full_lb', $logger);
+  }
+
+  return $output . $logger->output();
+}
+
+/**
+ * Checks if "node.event.full_lb" is only the unused opcult template.
+ *
+ * The opcult theme copies "full_lb" onto "full" when a site switches the
+ * event bundle to Layout Builder output. Until then, "full_lb" is a template
+ * that the site does not use, so it can be reverted as a whole.
+ *
+ * @see openculturas_post_update_event_location_defaults()
+ */
+function _openculturas_post_update_event_full_lb_is_unused_template(): bool {
+  if (!\Drupal::service('theme_handler')->themeExists('opcult')) {
+    return FALSE;
+  }
+
+  $displayStorage = \Drupal::entityTypeManager()->getStorage('entity_view_display');
+  if ($displayStorage->load('node.event.full_lb') === NULL) {
+    return FALSE;
+  }
+
+  $fullDisplay = $displayStorage->load('node.event.full');
+  return $fullDisplay instanceof LayoutEntityDisplayInterface && !$fullDisplay->isLayoutBuilderEnabled();
 }

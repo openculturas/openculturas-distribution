@@ -1,0 +1,30 @@
+uuid: 0b49f4fc-e108-4db6-979e-e25f6d226d21
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_location
+    - node.type.event
+    - node.type.location
+id: node.event.field_location
+field_name: field_location
+entity_type: node
+bundle: event
+label: Location
+description: "Optionally select a default location (will be copied to date instances). Start typing the location's name and wait for autocompletion. Not found? Then create one. You can edit it later and add more information."
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: views_autocreate
+  handler_settings:
+    view:
+      view_name: entity_reference_node
+      display_name: er_locations
+      arguments: {  }
+    target_bundles:
+      location: location
+    auto_create: false
+    auto_create_bundle: null
+field_type: entity_reference

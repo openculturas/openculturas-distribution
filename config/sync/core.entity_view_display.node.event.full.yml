@@ -7,6 +7,7 @@ dependencies:
     - field.field.node.event.body
     - field.field.node.event.field_accessibility
     - field.field.node.event.field_allow_claiming
+    - field.field.node.event.field_attendance_mode
     - field.field.node.event.field_bookable_info
     - field.field.node.event.field_category
     - field.field.node.event.field_comments
@@ -15,9 +16,12 @@ dependencies:
     - field.field.node.event.field_gallery
     - field.field.node.event.field_inlanguage
     - field.field.node.event.field_is_bookable
+    - field.field.node.event.field_location
+    - field.field.node.event.field_location_virtual
     - field.field.node.event.field_mention_by_art_view_ref
     - field.field.node.event.field_min_age
     - field.field.node.event.field_mood_image
+    - field.field.node.event.field_organizer
     - field.field.node.event.field_past_dates_view_ref
     - field.field.node.event.field_people_reference
     - field.field.node.event.field_press_quotes
@@ -520,6 +524,133 @@ third_party_settings:
                   data: ''
         third_party_settings: {  }
       -
+        layout_id: layout_oc2col_section
+        layout_settings:
+          label: Location
+          context_mapping: {  }
+          layout_custom_classes: ''
+          first:
+            layout_custom_classes: ''
+          second:
+            layout_custom_classes: section--aside
+          layout_bg_color: ''
+          layout_id: location
+        components:
+          72bb46cd-d148-4dce-a4c2-4c4f7d44db0e:
+            uuid: 72bb46cd-d148-4dce-a4c2-4c4f7d44db0e
+            region: first
+            configuration:
+              id: 'field_block:node:event:field_attendance_mode'
+              label: Location
+              label_display: visible
+              provider: layout_builder
+              context_mapping:
+                entity: layout_builder.entity
+                view_mode: view_mode
+              formatter:
+                type: list_default
+                label: inline
+                settings: {  }
+                third_party_settings:
+                  field_formatter_class:
+                    class: ''
+            weight: 0
+            additional: {  }
+          482e9477-d223-453f-b508-d29b339842d8:
+            uuid: 482e9477-d223-453f-b508-d29b339842d8
+            region: first
+            configuration:
+              id: 'field_block:node:event:field_location'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: entity_reference_entity_view
+                label: hidden
+                settings:
+                  view_mode: compact
+                  link: false
+                third_party_settings:
+                  field_formatter_class:
+                    class: ''
+            weight: 2
+            additional: {  }
+          7e2d9bfe-d660-4cb5-a3f6-1e92e9e4c5e9:
+            uuid: 7e2d9bfe-d660-4cb5-a3f6-1e92e9e4c5e9
+            region: first
+            configuration:
+              id: 'field_block:node:event:field_location_virtual'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: link
+                label: inline
+                settings:
+                  trim_length: 80
+                  url_only: false
+                  url_plain: false
+                  rel: '0'
+                  target: '0'
+                third_party_settings:
+                  field_formatter_class:
+                    class: ''
+            weight: 1
+            additional: {  }
+          675325c1-d3c2-4ca2-85f0-d25a8cee478a:
+            uuid: 675325c1-d3c2-4ca2-85f0-d25a8cee478a
+            region: second
+            configuration:
+              id: 'field_block:node:event:field_organizer'
+              label: Organizer
+              label_display: '0'
+              provider: layout_builder
+              context_mapping:
+                entity: layout_builder.entity
+                view_mode: view_mode
+              formatter:
+                type: entity_reference_entity_view
+                label: above
+                settings:
+                  view_mode: teaser
+                third_party_settings:
+                  field_formatter_class:
+                    class: ''
+            weight: 0
+            additional: {  }
+          3a548c4e-1950-4872-a92c-bba997a3e55f:
+            uuid: 3a548c4e-1950-4872-a92c-bba997a3e55f
+            region: first
+            configuration:
+              id: 'extra_field_block:node:event:extra_field_location_address_data'
+              label: 'Address data'
+              label_display: '0'
+              provider: layout_builder
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                settings: {  }
+                third_party_settings: {  }
+            weight: 3
+            additional:
+              component_attributes:
+                block_attributes:
+                  id: ''
+                  class: space-before
+                  style: ''
+                  data: ''
+                block_title_attributes:
+                  id: ''
+                  class: ''
+                  style: ''
+                  data: ''
+                block_content_attributes:
+                  id: ''
+                  class: ''
+                  style: ''
+                  data: ''
+        third_party_settings: {  }
+      -
         layout_id: layout_oc1col_section
         layout_settings:
           label: 'Further reading'
@@ -813,9 +944,11 @@ hidden:
   body: true
   co_authors: true
   content_moderation_control: true
+  extra_field_location_address_data: true
   extra_field_social_media_buttons: true
   field_accessibility: true
   field_allow_claiming: true
+  field_attendance_mode: true
   field_bookable_info: true
   field_category: true
   field_comments: true
@@ -824,9 +957,12 @@ hidden:
   field_gallery: true
   field_inlanguage: true
   field_is_bookable: true
+  field_location: true
+  field_location_virtual: true
   field_mention_by_art_view_ref: true
   field_min_age: true
   field_mood_image: true
+  field_organizer: true
   field_past_dates_view_ref: true
   field_people_reference: true
   field_press_quotes: true
