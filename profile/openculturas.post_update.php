@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 use Drupal\Core\Config\Entity\ConfigEntityUpdater;
+use Drupal\Core\Entity\Display\EntityDisplayInterface;
 use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\Sql\DefaultTableMapping;
@@ -1689,4 +1690,49 @@ function _openculturas_post_update_event_full_lb_is_unused_template(): bool {
 
   $fullDisplay = $displayStorage->load('node.event.full');
   return $fullDisplay instanceof LayoutEntityDisplayInterface && !$fullDisplay->isLayoutBuilderEnabled();
+}
+
+/**
+ * Removes the "co_authors" component from the entity form displays.
+ */
+function openculturas_post_update_remove_co_authors_form_display(?array &$sandbox = NULL): void {
+  $sandbox ??= [];
+  \Drupal::classResolver(ConfigEntityUpdater::class)->update($sandbox, 'entity_form_display', _openculturas_post_update_remove_co_authors_component(...));
+}
+
+/**
+ * Removes the "co_authors" component from the entity view displays.
+ */
+function openculturas_post_update_remove_co_authors_view_display(?array &$sandbox = NULL): void {
+  $sandbox ??= [];
+  \Drupal::classResolver(ConfigEntityUpdater::class)->update($sandbox, 'entity_view_display', _openculturas_post_update_remove_co_authors_component(...));
+}
+
+/**
+ * Removes the "co_authors" component from an entity display.
+ *
+ * The node_co_authors module provided the "co_authors" field. The module was
+ * uninstalled again before the first release, but the displays kept the
+ * component. A display is not changed when its bundle has a "co_authors"
+ * field, because then a site has installed the module itself.
+ *
+ * @return bool
+ *   TRUE if the display must be saved.
+ */
+function _openculturas_post_update_remove_co_authors_component(EntityDisplayInterface $display): bool {
+  $content = $display->get('content');
+  $hidden = $display->get('hidden');
+  if (!isset($content['co_authors']) && !isset($hidden['co_authors'])) {
+    return FALSE;
+  }
+
+  $fieldDefinitions = \Drupal::service('entity_field.manager')->getFieldDefinitions($display->getTargetEntityTypeId(), $display->getTargetBundle());
+  if (isset($fieldDefinitions['co_authors'])) {
+    return FALSE;
+  }
+
+  unset($content['co_authors'], $hidden['co_authors']);
+  $display->set('content', $content);
+  $display->set('hidden', $hidden);
+  return TRUE;
 }
