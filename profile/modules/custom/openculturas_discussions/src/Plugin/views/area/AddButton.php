@@ -67,6 +67,7 @@ final class AddButton extends AreaPluginBase {
       && $node->hasField('field_comments_mode')
       && !$node->get('field_comments_mode')->isEmpty()
       && $node->get('field_comments_mode')->value === 'active') {
+      $build = [];
       $build['add_button'] = [
         '#type' => 'link',
         '#title' => $this->t('Add a comment'),

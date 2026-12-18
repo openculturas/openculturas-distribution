@@ -79,6 +79,7 @@ final class OSMFormWizard extends FormWizardBase {
    * {@inheritdoc}
    */
   public function getOperations($cached_values): array {
+    $operations = [];
     $operations['findLocation'] = [
       'title' => $this->t('Find'),
       'form' => FindLocation::class,

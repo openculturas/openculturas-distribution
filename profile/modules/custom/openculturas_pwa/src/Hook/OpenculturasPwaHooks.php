@@ -151,10 +151,12 @@ class OpenculturasPwaHooks {
    */
   #[Hook('token_info')]
   public function tokenInfo(): array {
+    $types = [];
     $types['oc_pwa'] = [
       'name' => $this->t('OpenCulturas - PWA'),
       'description' => $this->t('Tokens exposing values already configured for the installed Progressive Web App manifest.'),
     ];
+    $oc_pwa = [];
     $oc_pwa['application_short_name'] = [
       'name' => $this->t('Application short name'),
       'description' => $this->t('The manifest’s own short name (pwa.config), meant for constrained spaces.'),

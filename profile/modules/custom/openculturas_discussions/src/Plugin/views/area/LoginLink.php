@@ -60,6 +60,7 @@ final class LoginLink extends AreaPluginBase {
       && $node->hasField('field_comments_mode')
       && !$node->get('field_comments_mode')->isEmpty()
       && $node->get('field_comments_mode')->value === 'active') {
+      $build = [];
       $build['login_link'] = [
         '#type' => 'link',
         '#title' => $this->t('Log in to write a comment'),

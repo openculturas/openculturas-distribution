@@ -12,6 +12,7 @@ enum SyncOperation: string {
   case None = 'none';
 
   public static function asOptionList(bool $is_new): array {
+    $options = [];
     $options[self::Pull->value] = t('Pull');
     $options[self::None->value] = t('None');
     if (!$is_new && self::canPush()) {

@@ -1,5 +1,3 @@
-includes:
-    - phpstan-baseline.neon
 parameters:
   level: 8
   checkInternalClassCaseSensitivity: true
@@ -16,15 +14,27 @@ parameters:
     # Kept as a helper for future tests; PHPStan analyses traits only where used.
     - identifier: trait.unused
       path: tests/src/Traits/NodeTrait.php
-    # Hook classes bundle unrelated hooks, so a summed class score says little.
-    - identifier: complexity.classLike
     # drush updatedb shows the whole docblock of a pending post-update as its
     # description, so post-update functions only have a summary and no by-ref
     # parameter types for $sandbox.
     - identifier: parameterByRef.unusedType
       path: '*.post_update.php'
-  cognitive_complexity:
-    function: 15
+  # Rule groups of symplify/phpstan-rules. Only the groups that fit Drupal
+  # code are enabled: the other groups forbid traits, dynamic names,
+  # property_exists() and [$this, 'method'] callbacks, which Drupal APIs need.
+  symplify:
+    naming: false
+    complexity: true
+    configurable: false
+    static: false
+    modern: false
+    symfony: false
+    symfonyConfig: false
+    doctrine: false
+    collections: false
+    phpunit: true
+    mocks: false
+    ctor: false
   excludePaths:
     - '*/node_modules/*'
     - '*/ProxyClass/*'

@@ -70,6 +70,7 @@ class OpenculturasCustomAccessHooks {
       }
 
       $view_mode = 'full';
+      $contexts = [];
       // Make the same as \Drupal\layout_builder\LayoutEntityHelperTrait::getSectionStorageForEntity.
       // When we use view-mode full as LB view-mode, we can use an anonymous class + trait.
       $contexts['entity'] = EntityContext::fromEntity($entity);

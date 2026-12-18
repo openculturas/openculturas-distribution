@@ -43,11 +43,11 @@ final class OsmIdItem extends FieldItemBase {
    * {@inheritdoc}
    */
   public static function propertyDefinitions(FieldStorageDefinitionInterface $field_definition): array {
-    $properties['value'] = DataDefinition::create('string')
-      ->setLabel(new TranslatableMarkup('OSM ID'))
-      ->setRequired(TRUE);
-
-    return $properties;
+    return [
+      'value' => DataDefinition::create('string')
+        ->setLabel(new TranslatableMarkup('OSM ID'))
+        ->setRequired(TRUE),
+    ];
   }
 
   /**
@@ -87,8 +87,7 @@ final class OsmIdItem extends FieldItemBase {
    * @throws \Random\RandomException
    */
   public static function generateSampleValue(FieldDefinitionInterface $field_definition): array {
-    $values['value'] = random_int(10 ** 8, (10 ** 9) - 1);
-    return $values;
+    return ['value' => random_int(10 ** 8, (10 ** 9) - 1)];
   }
 
 }

@@ -105,6 +105,7 @@ class OpenculturasCustomFaviconHooks {
    */
   #[Hook('token_info')]
   public function tokenInfo(): array {
+    $site = [];
     $site['favicon-path'] = [
       'name' => $this->t('Favicon path'),
       'description' => $this->t('The favicons directory of the active theme, falling back to its nearest base theme and then to opcult.'),
