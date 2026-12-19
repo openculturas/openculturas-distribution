@@ -28,7 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-OpenCulturas is a Drupal 10 installation profile (distribution) for arts and culture portals. It's a pre-configured platform with custom modules, themes, and extensive configuration.
+OpenCulturas is a Drupal 11 installation profile (distribution) for arts and culture portals. It's a pre-configured platform with custom modules, themes, and extensive configuration.
 
 - **Stack:** PHP 8.4+, Drupal 11, Node 22+
 - **Package Managers:** Composer (PHP), npm (JS/CSS tooling)
@@ -186,11 +186,11 @@ ddev exec npm run lint:js              # ESLint JavaScript (entire project)
 ddev exec npm run lint:yaml            # ESLint YAML
 ddev exec npm run lint:css             # stylelint CSS (profile/modules)
 ddev exec npm run lint:css:fix         # Auto-fix CSS
-ddev exec npm run lint:scss            # stylelint SCSS (openculturas_base theme)
+ddev exec npm run lint:scss            # stylelint SCSS (openculturas_base, opcult, opcult_starterkit)
 ddev exec npm run lint:scss:fix        # Auto-fix SCSS
 ddev exec npm run prettier             # Format JavaScript
 ddev exec npm run prettier:css         # Format CSS
-ddev exec npm run prettier:scss        # Format SCSS
+ddev exec npm run prettier:scss        # Format SCSS (same themes as lint:scss)
 
 # Lint specific JS files
 ddev exec npx eslint --ext .js --no-ignore path/to/file.js
@@ -224,15 +224,15 @@ Uses `config_devel` module. Config is declared in module `.info.yml` files and e
 ```bash
 ddev drush cde <module>  # Updates the configuration for a specific module via config_devel (Current state in database to module for new installation or post updates)
 ddev composer run cde  # Updates the configuration of all extensions listed in the "cde" script in composer.json via config_devel
-composer run export-content  # Export default content
-composer run info_file_normalizer  # Sort .info.yml files alphabetically
+ddev composer run export-content  # Export default content
+ddev composer run info_file_normalizer  # Sort .info.yml files alphabetically
 ```
 
 ## Architecture
 
 ```
 profile/                      # Main Drupal installation profile
-├── modules/custom/          # 13 custom modules (openculturas_* + dark_mode_toggle)
+├── modules/custom/          # Custom modules (mostly openculturas_*)
 ├── themes/                  # openculturas_base, opcult, opcult_starterkit
 └── config/install/          # Default Drupal configuration
 web/                         # Drupal web root (composer scaffold)
@@ -241,7 +241,7 @@ scripts/                     # Utility scripts (info_file_normalizer.php, db_dum
 tests/                       # PHPUnit tests
 ```
 
-Most custom modules are prefixed `openculturas_*` and handle: calendar widgets, maps (OpenStreetMap/Leaflet), media, FAQ, discussions, teasers, sections, address links, and slim-select. The `dark_mode_toggle` module is the exception to this naming convention.
+Most custom modules are prefixed `openculturas_*` and handle: calendar widgets, maps (OpenStreetMap/Leaflet), media, FAQ, discussions, teasers, sections, address links, slim-select, responsive images, entity popovers, default content and the PWA. `dark_mode_toggle`, `cookies_popover` and `entity_popover` don't use the prefix.
 
 ### Install paths: dev site vs. downstream
 
