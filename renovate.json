@@ -47,8 +47,10 @@
       "enabled": false
     },
     {
-      "description": "Weekly schedule for composer-packages/core-dev dependency updates",
+      "description": "Weekly schedule for composer-packages/core-dev dependency updates. One group branch for minor and patch updates, because every update rewrites the metapackage entry in composer.lock and makes the other branches stale",
       "matchFileNames": ["composer-packages/core-dev/composer.json"],
+      "groupName": "core-dev",
+      "separateMinorPatch": false,
       "schedule": ["* 0-3 * * 1"]
     },
     {
