@@ -8,6 +8,8 @@
 declare(strict_types=1);
 
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
+use Drupal\Core\Config\FileStorage;
+use Drupal\Core\Config\InstallStorage;
 use Drupal\Core\Entity\EntityViewModeInterface;
 use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\block_content\Entity\BlockContentType;
@@ -35,6 +37,10 @@ function openculturas_install_tasks(): array {
     ],
     'openculturas_install_openculturas_modules' => [
       'display_name' => t('Install OpenCulturas modules.'),
+      'type' => 'normal',
+    ],
+    'openculturas_install_dropped_role_permissions' => [
+      'display_name' => t('Restore dropped role permissions'),
       'type' => 'normal',
     ],
     'openculturas_install_content' => [
@@ -68,6 +74,41 @@ function openculturas_install_role_missing_permission(): void {
     $role->grantPermission('assign oc_member role');
     $role->grantPermission('assign oc_organizer role');
     $role->save();
+  }
+}
+
+/**
+ * Grants the role permissions of the profile that the installer dropped.
+ *
+ * Drupal removes a permission from a role when the permission does not exist
+ * at the time the role is saved. The profile installs its roles together with
+ * the field storages. field_permissions does not add the field storage as a
+ * config dependency of a role, so a role can be installed before the field
+ * storage that provides its permission, for example "view field_view" of the
+ * anonymous role.
+ *
+ * @see \Drupal\user\Entity\Role::calculateDependencies()
+ * @see openculturas_install_tasks()
+ */
+function openculturas_install_dropped_role_permissions(): void {
+  $installStorage = new FileStorage(__DIR__ . '/' . InstallStorage::CONFIG_INSTALL_DIRECTORY);
+  $availablePermissions = array_keys(\Drupal::service('user.permissions')->getPermissions());
+  foreach ($installStorage->listAll('user.role.') as $configName) {
+    $roleConfiguration = $installStorage->read($configName);
+    if (!is_array($roleConfiguration) || !is_array($roleConfiguration['permissions'] ?? NULL)) {
+      continue;
+    }
+    $role = Role::loadOverrideFree(substr($configName, strlen('user.role.')));
+    if (!$role instanceof RoleInterface) {
+      continue;
+    }
+    $missingPermissions = array_diff(
+      array_intersect($roleConfiguration['permissions'], $availablePermissions),
+      $role->getPermissions(),
+    );
+    if ($missingPermissions !== []) {
+      $role->grantPermissions(array_values($missingPermissions))->save();
+    }
   }
 }
 
