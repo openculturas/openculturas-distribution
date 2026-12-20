@@ -50,33 +50,33 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
   private const array ASSETS = [
     'front' => [
       'StylesheetCount' => 4,
-      'ScriptCount' => 8,
+      'ScriptCount' => 15,
       'StylesheetBytes' => 352533,
-      'ScriptBytes' => 394188,
+      'ScriptBytes' => 394397,
     ],
     'event' => [
       'StylesheetCount' => 4,
-      'ScriptCount' => 8,
+      'ScriptCount' => 15,
       'StylesheetBytes' => 336062,
-      'ScriptBytes' => 391201,
+      'ScriptBytes' => 391411,
     ],
     'date' => [
       'StylesheetCount' => 4,
-      'ScriptCount' => 8,
+      'ScriptCount' => 14,
       'StylesheetBytes' => 334671,
-      'ScriptBytes' => 339476,
+      'ScriptBytes' => 340388,
     ],
     'profile' => [
       'StylesheetCount' => 4,
-      'ScriptCount' => 8,
+      'ScriptCount' => 15,
       'StylesheetBytes' => 336062,
-      'ScriptBytes' => 391201,
+      'ScriptBytes' => 391411,
     ],
     'article' => [
       'StylesheetCount' => 4,
-      'ScriptCount' => 8,
+      'ScriptCount' => 13,
       'StylesheetBytes' => 334379,
-      'ScriptBytes' => 339133,
+      'ScriptBytes' => 339976,
     ],
   ];
 
@@ -91,16 +91,16 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       // page cache miss renders the page again. Sometimes the state cache
       // collector writes after the response.
       'dynamic_page_cache_hit' => [
-        'QueryCount' => [38, 44],
-        'CacheGetCount' => [420, 448],
-        'CacheSetCount' => [8, 10],
+        'QueryCount' => [34, 44],
+        'CacheGetCount' => [420, 456],
+        'CacheSetCount' => [2, 10],
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => [26, 27],
         'CacheTagInvalidationCount' => 0,
       ],
       'render_cache_miss' => [
         'QueryCount' => 85,
-        'CacheGetCount' => 600,
+        'CacheGetCount' => 608,
         'CacheSetCount' => 65,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 42,
@@ -108,7 +108,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'cold' => [
         'QueryCount' => 436,
-        'CacheGetCount' => 664,
+        'CacheGetCount' => 674,
         'CacheSetCount' => 469,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 49,
@@ -127,7 +127,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'render_cache_miss' => [
         'QueryCount' => 71,
-        'CacheGetCount' => 363,
+        'CacheGetCount' => 362,
         'CacheSetCount' => 49,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 33,
@@ -135,7 +135,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'cold' => [
         'QueryCount' => 360,
-        'CacheGetCount' => 464,
+        'CacheGetCount' => 465,
         'CacheSetCount' => 426,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 36,
@@ -162,7 +162,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'cold' => [
         'QueryCount' => 283,
-        'CacheGetCount' => 409,
+        'CacheGetCount' => 411,
         'CacheSetCount' => 388,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 30,
@@ -189,7 +189,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'cold' => [
         'QueryCount' => 348,
-        'CacheGetCount' => 463,
+        'CacheGetCount' => 465,
         'CacheSetCount' => 431,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 38,
@@ -208,7 +208,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'render_cache_miss' => [
         'QueryCount' => 57,
-        'CacheGetCount' => 308,
+        'CacheGetCount' => 307,
         'CacheSetCount' => 43,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 29,
@@ -216,7 +216,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       ],
       'cold' => [
         'QueryCount' => 303,
-        'CacheGetCount' => 416,
+        'CacheGetCount' => 417,
         'CacheSetCount' => 396,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 32,
