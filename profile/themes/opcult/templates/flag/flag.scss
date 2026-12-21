@@ -36,10 +36,17 @@ a.flag--link,
   opacity: 0.5;
 }
 
+// The flag link gets the button base styles with the specificity of the
+// "button" element selector. Higher specificity would override the hover and
+// focus styles of the flag icons below.
+a:where(.flag--link) {
+  @extend %button;
+}
+
 // ---
 // Not-logged-in fallback
 
-a.flag--link {
+a.flag--link:where(.disabled) {
   @extend %button;
 
   display: inline-block;

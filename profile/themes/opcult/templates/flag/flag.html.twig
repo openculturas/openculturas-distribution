@@ -39,7 +39,7 @@
   {% if title or unflag_denied_text %}
   <div class="{{ classes|join(' ') }}">
     {% if title %}
-      <button{{ attributes.addClass('flag--button') }} title="{{ title }}">{{ title }}</button>
+      <a{{ attributes.addClass('flag--button') }}>{{ title }}</a>
     {% else %}
       <button disabled="disabled" class="flag--link flag--button">{{ unflag_denied_text }}</button>
     {% endif %}
