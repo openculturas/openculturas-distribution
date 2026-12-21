@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\openculturas\Traits;
 
+use Behat\Mink\Driver\Selenium2Driver;
 use Behat\Mink\Exception\ElementNotFoundException;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\user\OneTimeAuthentication;
@@ -41,9 +42,19 @@ trait LoginTrait {
       ->generateOneTimeLoginUrl($unchanged_account, immediate: TRUE)
       ->toString();
     $this->drupalGet($login);
+    if ($this->getSession()->getDriver() instanceof Selenium2Driver) {
+      // The cookie banner can cover the submit button of the terms form. A
+      // style rule also hides a banner that the library adds later.
+      $this->getSession()->executeScript("const style = document.createElement('style'); style.textContent = '.cookiesjsr-banner { display: none !important; }'; document.head.append(style);");
+    }
     try {
       $this->assertSession()->fieldExists('legal_accept');
       $this->submitForm(['legal_accept' => TRUE], 'Confirm');
+      if ($this->getSession()->getDriver() instanceof Selenium2Driver) {
+        // The browser loads the next page asynchronously. The session cookie
+        // is final only after the terms form is gone.
+        $this->getSession()->wait(10000, "document.readyState === 'complete' && document.querySelector('[name=\"legal_accept\"]') === null");
+      }
     }
     catch (ElementNotFoundException) {
       // The account already accepted the current terms.

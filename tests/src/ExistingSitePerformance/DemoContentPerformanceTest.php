@@ -99,8 +99,8 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
         'CacheTagInvalidationCount' => 0,
       ],
       'render_cache_miss' => [
-        'QueryCount' => 85,
-        'CacheGetCount' => 608,
+        'QueryCount' => 84,
+        'CacheGetCount' => 607,
         'CacheSetCount' => 65,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 42,
@@ -119,7 +119,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       'dynamic_page_cache_hit' => [
         // Sometimes the state cache collector writes after the response.
         'QueryCount' => [7, 9],
-        'CacheGetCount' => 61,
+        'CacheGetCount' => 58,
         'CacheSetCount' => 2,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 7,
@@ -146,24 +146,24 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       'dynamic_page_cache_hit' => [
         // Sometimes the state cache collector writes after the response.
         'QueryCount' => [7, 9],
-        'CacheGetCount' => 59,
+        'CacheGetCount' => 54,
         'CacheSetCount' => 2,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 7,
         'CacheTagInvalidationCount' => 0,
       ],
       'render_cache_miss' => [
-        'QueryCount' => 50,
-        'CacheGetCount' => 298,
+        'QueryCount' => 49,
+        'CacheGetCount' => 296,
         'CacheSetCount' => 46,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 27,
         'CacheTagInvalidationCount' => 0,
       ],
       'cold' => [
-        'QueryCount' => 283,
-        'CacheGetCount' => 411,
-        'CacheSetCount' => 388,
+        'QueryCount' => 282,
+        'CacheGetCount' => 410,
+        'CacheSetCount' => 387,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 30,
         'CacheTagInvalidationCount' => 0,
@@ -173,7 +173,7 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       'dynamic_page_cache_hit' => [
         // Sometimes the state cache collector writes after the response.
         'QueryCount' => [7, 9],
-        'CacheGetCount' => 61,
+        'CacheGetCount' => 58,
         'CacheSetCount' => 2,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 7,
@@ -200,24 +200,24 @@ final class DemoContentPerformanceTest extends ExistingSitePerformanceBase {
       'dynamic_page_cache_hit' => [
         // Sometimes the state cache collector writes after the response.
         'QueryCount' => [7, 9],
-        'CacheGetCount' => 59,
+        'CacheGetCount' => 54,
         'CacheSetCount' => 2,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 7,
         'CacheTagInvalidationCount' => 0,
       ],
       'render_cache_miss' => [
-        'QueryCount' => 57,
-        'CacheGetCount' => 307,
+        'QueryCount' => 56,
+        'CacheGetCount' => 305,
         'CacheSetCount' => 43,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 29,
         'CacheTagInvalidationCount' => 0,
       ],
       'cold' => [
-        'QueryCount' => 303,
-        'CacheGetCount' => 417,
-        'CacheSetCount' => 396,
+        'QueryCount' => 302,
+        'CacheGetCount' => 416,
+        'CacheSetCount' => 395,
         'CacheDeleteCount' => 0,
         'CacheTagLookupQueryCount' => 32,
         'CacheTagInvalidationCount' => 0,
