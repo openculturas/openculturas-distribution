@@ -263,65 +263,13 @@ class OpenculturasCustomDateEventHooks {
       return;
     }
 
-    $isAnonymous = $this->currentUser->isAnonymous();
+    if ($this->currentUser->isAnonymous()) {
+      $this->replaceFlagLinksWithLoginLinks($variables, (string) $derivative_plugin_id);
+    }
+
     $entity = $variables['content'][0]['#object'] ?? NULL;
     if (!$entity instanceof ContentEntityInterface) {
       return;
-    }
-
-    if ($isAnonymous) {
-      if (str_ends_with((string) $variables['derivative_plugin_id'], 'flag_bookmark_node')) {
-        $variables['content'] = [];
-        $variables['content']['flag_bookmark_node'] = [
-          '#type' => 'inline_template',
-          '#template' => <<<EOF
-          <div class="flag flag-bookmark-node action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to bookmark' | t}}">{{ 'Log in to bookmark' | t}}</a></div>
-          EOF,
-        ];
-      }
-
-      if (str_ends_with((string) $variables['derivative_plugin_id'], 'flag_bookmark_term')) {
-        $variables['content'] = [];
-        $variables['content']['flag_bookmark_term'] = [
-          '#type' => 'inline_template',
-          '#template' => <<<EOF
-          <div class="flag flag-bookmark-term action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to bookmark' | t}}">{{ 'Log in to bookmark' | t}}</a></div>
-          EOF,
-        ];
-      }
-
-      if (str_ends_with((string) $variables['derivative_plugin_id'], 'flag_recommendation_node')) {
-        $variables['content'] = [];
-        $variables['content']['flag_recommendation_node'] = [
-          '#type' => 'inline_template',
-          '#template' => <<<EOF
-          <div class="flag flag-recommendation-node action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to recommend'| t}}">{{'Recommend'|t}}</a></div>
-          EOF,
-        ];
-      }
-
-      if (($entity instanceof NodeInterface || $entity instanceof TermInterface) && (str_ends_with((string) $variables['derivative_plugin_id'], 'flag_claim_ownership') && $entity->hasField('field_allow_claiming') && !$entity->get('field_allow_claiming')->isEmpty())) {
-        $allowed = (bool) $entity->get('field_allow_claiming')->value;
-        if ($allowed) {
-          $variables['content'] = [];
-          $variables['content']['flag_claim_ownership'] = [
-            '#type' => 'inline_template',
-            '#template' => <<<EOF
-            <div class="flag flag-claim-ownership action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to claim this' | t}}">{{'Claim ownership'|t}}</a></div>
-            EOF,
-          ];
-        }
-      }
-
-      if (str_ends_with((string) $variables['derivative_plugin_id'], 'flag_report_abuse')) {
-        $variables['content'] = [];
-        $variables['content']['flag_report_abuse'] = [
-          '#type' => 'inline_template',
-          '#template' => <<<EOF
-          <div class="flag flag-report-abuse action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to report abuse' | t}}">{{'Report abuse'|t}}</a></div>
-          EOF,
-        ];
-      }
     }
 
     if ($derivative_plugin_id === 'node:date:field_date' && isset($variables['content'][0])) {
@@ -382,6 +330,113 @@ class OpenculturasCustomDateEventHooks {
     if (str_ends_with((string) $variables['derivative_plugin_id'], 'field_people_reference') && ($entity->hasField('field_reference_title') && !$entity->get('field_reference_title')->isEmpty())) {
       $variables['label'] = NULL;
     }
+  }
+
+  /**
+   * Replaces the flag link of an extra field block with a login link.
+   *
+   * Anonymous users have no flag permissions, so the flag module renders no
+   * link for them.
+   *
+   * @param array<string, mixed> $variables
+   *   The variables of the block template.
+   * @param string $derivative_plugin_id
+   *   The derivative ID of the block plugin.
+   */
+  private function replaceFlagLinksWithLoginLinks(array &$variables, string $derivative_plugin_id): void {
+    if (!str_contains($derivative_plugin_id, ':flag_')) {
+      return;
+    }
+
+    $cacheability = CacheableMetadata::createFromRenderArray($variables['content']);
+    $cacheability->addCacheContexts(['user.roles:anonymous']);
+
+    if (str_ends_with($derivative_plugin_id, 'flag_bookmark_node')) {
+      $variables['content'] = [];
+      $variables['content']['flag_bookmark_node'] = [
+        '#type' => 'inline_template',
+        '#template' => <<<EOF
+        <div class="flag flag-bookmark-node action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to bookmark' | t}}">{{ 'Log in to bookmark' | t}}</a></div>
+        EOF,
+      ];
+    }
+
+    if (str_ends_with($derivative_plugin_id, 'flag_bookmark_term')) {
+      $variables['content'] = [];
+      $variables['content']['flag_bookmark_term'] = [
+        '#type' => 'inline_template',
+        '#template' => <<<EOF
+        <div class="flag flag-bookmark-term action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to bookmark' | t}}">{{ 'Log in to bookmark' | t}}</a></div>
+        EOF,
+      ];
+    }
+
+    if (str_ends_with($derivative_plugin_id, 'flag_recommendation_node')) {
+      $variables['content'] = [];
+      $variables['content']['flag_recommendation_node'] = [
+        '#type' => 'inline_template',
+        '#template' => <<<EOF
+        <div class="flag flag-recommendation-node action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to recommend'| t}}">{{'Recommend'|t}}</a></div>
+        EOF,
+      ];
+    }
+
+    if (str_ends_with($derivative_plugin_id, 'flag_claim_ownership')) {
+      $entity = $this->getFlaggableEntity($variables['content']);
+      if ($entity instanceof ContentEntityInterface) {
+        $cacheability->addCacheableDependency($entity);
+      }
+      if (($entity instanceof NodeInterface || $entity instanceof TermInterface) && $entity->hasField('field_allow_claiming') && !$entity->get('field_allow_claiming')->isEmpty() && (bool) $entity->get('field_allow_claiming')->value) {
+        $variables['content'] = [];
+        $variables['content']['flag_claim_ownership'] = [
+          '#type' => 'inline_template',
+          '#template' => <<<EOF
+          <div class="flag flag-claim-ownership action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to claim this' | t}}">{{'Claim ownership'|t}}</a></div>
+          EOF,
+        ];
+      }
+    }
+
+    if (str_ends_with($derivative_plugin_id, 'flag_report_abuse')) {
+      $variables['content'] = [];
+      $variables['content']['flag_report_abuse'] = [
+        '#type' => 'inline_template',
+        '#template' => <<<EOF
+        <div class="flag flag-report-abuse action-flag"><a class="flag--link flag--button disabled" href="{{ path('user.login',{},{'query':{'destination': path('<current>') }}) }}" title="{{ 'Log in to report abuse' | t}}">{{'Report abuse'|t}}</a></div>
+        EOF,
+      ];
+    }
+
+    $cacheability->applyTo($variables['content']);
+  }
+
+  /**
+   * Returns the flaggable entity of a field block or a flag link block.
+   *
+   * Field blocks have the entity in the field render array. The extra field
+   * block of a flag contains only the lazy builder of the flag link, with the
+   * entity type ID and the entity ID as arguments.
+   *
+   * @param array<int|string, mixed> $content
+   *   The content of the block.
+   */
+  private function getFlaggableEntity(array $content): ?ContentEntityInterface {
+    $entity = $content[0]['#object'] ?? NULL;
+    if ($entity instanceof ContentEntityInterface) {
+      return $entity;
+    }
+
+    if (($content['#lazy_builder'][0] ?? NULL) !== 'flag.link_builder:build') {
+      return NULL;
+    }
+
+    [$entity_type_id, $entity_id] = $content['#lazy_builder'][1] + [NULL, NULL];
+    if (!is_string($entity_type_id) || $entity_id === NULL) {
+      return NULL;
+    }
+
+    $entity = $this->entityTypeManager->getStorage($entity_type_id)->load($entity_id);
+    return $entity instanceof ContentEntityInterface ? $entity : NULL;
   }
 
   /**
