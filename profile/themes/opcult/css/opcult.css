@@ -827,7 +827,7 @@ ins {
 .ui-dialog.ui-widget .ui-dialog-content .form-actions .ui-button, button,
 .button,
 input[type=button],
-input[type=submit], .button-small, .views-exposed-form input[name=reset], .field--name-field-ticketing a, a.flag--link, body .ss-main .ss-deselect, button:not([disabled]).shwpd, .leaflet-container a.leaflet-popup-close-button, .cookies-fallback .cookies-fallback--btn, .cookies-fallback .cookies-fallback--link, a.facets-soft-limit-link, .openculturas-map--reload, .map-link.button, .layout-builder-form .form-actions .button {
+input[type=submit], .button-small, .views-exposed-form input[name=reset], .field--name-field-ticketing a, a:where(.flag--link), a.flag--link:where(.disabled), body .ss-main .ss-deselect, button:not([disabled]).shwpd, .leaflet-container a.leaflet-popup-close-button, .cookies-fallback .cookies-fallback--btn, .cookies-fallback .cookies-fallback--link, a.facets-soft-limit-link, .openculturas-map--reload, .map-link.button, .layout-builder-form .form-actions .button {
   display: inline-block;
   margin-block-end: 1em;
   padding: var(--oc-button-padding);
@@ -856,7 +856,7 @@ input[type=submit], .button-small, .views-exposed-form input[name=reset], .field
 .ui-dialog.ui-widget .ui-dialog-content .form-actions .ui-button:not([disabled]):focus-visible, button:not([disabled]):focus-visible,
 .button:not([disabled]):focus-visible,
 input[type=button]:not([disabled]):focus-visible,
-input[type=submit]:not([disabled]):focus-visible, .button-small:not([disabled]):focus-visible, .views-exposed-form input[name=reset]:not([disabled]):focus-visible, .field--name-field-ticketing a:not([disabled]):focus-visible, a.flag--link:not([disabled]):focus-visible, body .ss-main .ss-deselect:not([disabled]):focus-visible, .leaflet-container a.leaflet-popup-close-button:not([disabled]):focus-visible, .cookies-fallback .cookies-fallback--btn:not([disabled]):focus-visible, .cookies-fallback .cookies-fallback--link:not([disabled]):focus-visible, a.facets-soft-limit-link:not([disabled]):focus-visible, .openculturas-map--reload:not([disabled]):focus-visible, .ui-dialog.ui-widget .ui-widget-content.ui-dialog-buttonpane button:not([disabled]):hover,
+input[type=submit]:not([disabled]):focus-visible, .button-small:not([disabled]):focus-visible, .views-exposed-form input[name=reset]:not([disabled]):focus-visible, .field--name-field-ticketing a:not([disabled]):focus-visible, a:not([disabled]):focus-visible:where(.flag--link), body .ss-main .ss-deselect:not([disabled]):focus-visible, .leaflet-container a.leaflet-popup-close-button:not([disabled]):focus-visible, .cookies-fallback .cookies-fallback--btn:not([disabled]):focus-visible, .cookies-fallback .cookies-fallback--link:not([disabled]):focus-visible, a.facets-soft-limit-link:not([disabled]):focus-visible, .openculturas-map--reload:not([disabled]):focus-visible, .ui-dialog.ui-widget .ui-widget-content.ui-dialog-buttonpane button:not([disabled]):hover,
 .ui-dialog.ui-widget .ui-widget-content.ui-dialog-buttonpane .button:not([disabled]):hover,
 .ui-dialog.ui-widget .ui-widget-content.ui-dialog-buttonpane .ui-button:not([disabled]):hover,
 .ui-dialog.ui-widget .ui-dialog-content .form-actions button:not([disabled]):hover,
@@ -864,7 +864,7 @@ input[type=submit]:not([disabled]):focus-visible, .button-small:not([disabled]):
 .ui-dialog.ui-widget .ui-dialog-content .form-actions .ui-button:not([disabled]):hover, button:not([disabled]):hover,
 .button:not([disabled]):hover,
 input[type=button]:not([disabled]):hover,
-input[type=submit]:not([disabled]):hover, .button-small:not([disabled]):hover, .views-exposed-form input[name=reset]:not([disabled]):hover, .field--name-field-ticketing a:not([disabled]):hover, a.flag--link:not([disabled]):hover, body .ss-main .ss-deselect:not([disabled]):hover, .leaflet-container a.leaflet-popup-close-button:not([disabled]):hover, .cookies-fallback .cookies-fallback--btn:not([disabled]):hover, .cookies-fallback .cookies-fallback--link:not([disabled]):hover, a.facets-soft-limit-link:not([disabled]):hover, .openculturas-map--reload:not([disabled]):hover {
+input[type=submit]:not([disabled]):hover, .button-small:not([disabled]):hover, .views-exposed-form input[name=reset]:not([disabled]):hover, .field--name-field-ticketing a:not([disabled]):hover, a:not([disabled]):hover:where(.flag--link), body .ss-main .ss-deselect:not([disabled]):hover, .leaflet-container a.leaflet-popup-close-button:not([disabled]):hover, .cookies-fallback .cookies-fallback--btn:not([disabled]):hover, .cookies-fallback .cookies-fallback--link:not([disabled]):hover, a.facets-soft-limit-link:not([disabled]):hover, .openculturas-map--reload:not([disabled]):hover {
   color: var(--oc-button-focus-text-color);
   border-color: var(--oc-button-focus-border-color);
   border-radius: var(--oc-button-border-radius);
@@ -6867,7 +6867,7 @@ a.flag--link,
   opacity: 0.5;
 }
 
-a.flag--link {
+a.flag--link:where(.disabled) {
   display: inline-block;
   color: var(--oc-color-interaction);
 }
