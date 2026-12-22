@@ -292,7 +292,7 @@ rector dry-run:
     # Optional modules that the profile does not install, but that tests cover.
     TEST_MODULES: openculturas_pwa
   services:
-    - mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    - mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
   script:
     - composer install --ansi --no-interaction --no-progress
     - bash "${SITE_SETUP_SCRIPT}"
@@ -370,7 +370,7 @@ rector dry-run:
     # Same Chrome options as in .ddev/config.selenium-standalone-chrome.yaml.
     DTT_MINK_DRIVER_ARGS: '["chrome", {"browserName":"chrome","goog:chromeOptions":{"w3c":true,"args":["--disable-dev-shm-usage","--disable-gpu","--headless","--dns-prefetch-disable","--disable-features=DeferRendererTasksAfterInput"]}}, "http://selenium-chrome:4444/wd/hub"]'
   services:
-    - mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    - mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
     # Same image as SELENIUM_CHROME_DOCKER_IMAGE in .ddev/.env.selenium-chrome.
     # Renovate updates both in one merge request.
     - name: selenium/standalone-chromium:156.0@sha256:d0e779c70b1a656007100111274aebef9e40075a24bb6c138de2025de092e1b3
