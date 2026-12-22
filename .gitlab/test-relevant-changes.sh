@@ -21,7 +21,7 @@ readonly EXIT_UNCHANGED=10
 
 # Static analysis, coding standards and Composer tooling. Regular expression,
 # matched against the full package name.
-readonly IGNORED_PACKAGES='^(phpstan/.*|rector/.*|mglaman/phpstan-drupal|palantirnet/drupal-rector|symplify/phpstan-rules|entropy/entropy|drupal/coder|squizlabs/php_codesniffer|slevomat/coding-standard|sirbrillig/phpcs-variable-analysis|dealerdirect/phpcodesniffer-composer-installer|php-parallel-lint/.*|ergebnis/.*|drupal/ai_best_practices)$'
+readonly IGNORED_PACKAGES='^(phpstan/.*|rector/.*|mglaman/phpstan-drupal|palantirnet/drupal-rector|symplify/phpstan-rules|entropy/entropy|drupal/coder|squizlabs/php_codesniffer|slevomat/coding-standard|sirbrillig/phpcs-variable-analysis|dealerdirect/phpcodesniffer-composer-installer|php-parallel-lint/.*|ergebnis/.*)$'
 
 # Prints one line per package of composer.lock: name, version and reference.
 package_fingerprint() {

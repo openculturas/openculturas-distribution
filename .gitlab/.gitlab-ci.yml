@@ -22,9 +22,6 @@ stages:
 
 variables:
   CLOUDRON_DB_SOURCE: 'gitrepo'
-  # Skill/AGENTS.md files are versioned; only sync locally after a real
-  # `composer update` of drupal/ai_best_practices, never on CI's fresh installs.
-  AI_BEST_PRACTICES_SKIP_PACKAGE_SYNC: 1
 
 renovate:update-artifacts:
   extends: .renovate:update-artifacts
