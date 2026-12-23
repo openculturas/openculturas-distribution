@@ -165,10 +165,16 @@ project changes into `eslint.config.mjs`, which imports the passing config.
 CI runs `lint:eslint` with `--quiet` (errors only), as the Drupal core and
 contrib CI do; the local scripts also show warnings.
 
+stylelint uses the rules of Drupal core in the same way: `.stylelintrc.core.json`
+is an unchanged copy of `core/.stylelintrc.json` of Drupal 12. Never edit it:
+put project changes into `.stylelintrc.json` and `.stylelintrc.scss.json`,
+which extend it. No lint configuration depends on `web/core`, so the lint CI
+jobs run without `composer install`.
+
 ```bash
-# Replace the copy with the current core version, then review the diff
-ddev exec npm run update:eslint-core-config
-git diff -- eslint.config.core.mjs eslint.config.core-passing.mjs
+# Replace the copies with the current core version, then review the diff
+ddev exec npm run update:core-lint-configs
+git diff -- eslint.config.core.mjs eslint.config.core-passing.mjs .stylelintrc.core.json
 ```
 
 ```bash

@@ -198,17 +198,25 @@ rector dry-run:
     - job: phplint
       optional: true
 
-.composer_npm:
-  extends:
-    - .composer
-    - .npm
-
 .stylelint:
-  extends: .composer_npm
+  extends: .npm
   stage: validate
   interruptible: true
+  # The stylelint configuration does not depend on web/core, so the job needs
+  # no composer install.
+  rules:
+    - !reference [.validate_rules, rules]
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths:
+          - package.json
+          - package-lock.json
+          - .stylelintrc*.json
+          - .stylelintignore
+          - .prettierrc.json
+          - .prettierignore
+          - "**/*.{css,scss}"
   before_script:
-    - composer install --ansi --no-interaction
     - npm ci --no-audit --prefer-offline
   artifacts:
     name: "$CI_JOB_NAME artifacts from $CI_PROJECT_NAME on $CI_COMMIT_REF_SLUG"

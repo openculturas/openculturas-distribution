@@ -3,7 +3,7 @@
 // CI runs with --quiet. It imports eslint.config.core.mjs, a copy of
 // core/eslint.config.mjs. Drupal 11 core still ships an ESLint 8
 // configuration, so web/core cannot be extended. Do not edit the copies:
-// update them with "npm run update:eslint-core-config" and review the diff.
+// update them with "npm run update:core-lint-configs" and review the diff.
 import { defineConfig, globalIgnores } from 'eslint/config';
 import corePassingConfig from './eslint.config.core-passing.mjs';
 
