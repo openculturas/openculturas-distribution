@@ -129,6 +129,7 @@ ddev composer run php:rector-fix  # Rector auto-fix
 All linting commands run inside the DDEV container:
 
 ```bash
+ddev exec npm run lint:eslint     # ESLint JavaScript and YAML (CI adds --quiet: errors only)
 ddev exec npm run lint:js         # ESLint JavaScript (entire project)
 ddev exec npm run lint:yaml       # ESLint YAML
 ddev exec npm run lint:css        # stylelint CSS (profile/modules)
@@ -143,7 +144,18 @@ ddev exec npm run prettier:scss   # Prettier SCSS
 To lint specific JS files:
 
 ```bash
-ddev exec npx eslint --ext .js --no-ignore path/to/file.js
+ddev exec npx eslint --no-ignore path/to/file.js
+```
+
+ESLint uses the rules of Drupal 12 core. `eslint.config.core.mjs` and
+`eslint.config.core-passing.mjs` are copies of `core/eslint.config.mjs` and
+`core/eslint.passing.config.mjs` of Drupal 12. Do not edit these files.
+Put project changes into `eslint.config.mjs`. To update the copy, run the
+following command and review the diff:
+
+```bash
+ddev exec npm run update:eslint-core-config
+git diff -- eslint.config.core.mjs eslint.config.core-passing.mjs
 ```
 
 ### Configuration files

@@ -2,7 +2,9 @@
   /**
    * Re-usable clean click event: only when primary mouse key is clicked,
    * leave modifier key combinations alone (for UX and a11y)
+   *
    * @param {MouseEvent} event The click event.
+   * @return {boolean} True for a primary click without modifier keys.
    */
   function isPlainPrimaryClick(event) {
     return (
@@ -17,6 +19,7 @@
   /**
    * Extend clickable area in teasers: full teaser
    * Conditions: wrapper article.teaser-fully-linked containing a link inside .teaser--title
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.teaserFullyLinkedBehavior = {
@@ -56,6 +59,7 @@
   /**
    * Extend clickable area in teasers: teaser images
    * Conditions: wrapper article.teaser-image-linked containing a link inside .teaser--title
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.teaserImageLinkedBehavior = {
@@ -119,7 +123,9 @@
       // Query within the provided 'context' to target only newly added or updated elements.
       once('oc-title-bottom-stop', 'div.section--essentials', context).forEach(
         (element) => {
-          // Define the function to update the custom property
+          /**
+           * Sets the element height in rem as a custom property on the header.
+           */
           function updateOffsetHeight() {
             const absoluteHeightInPixels = element.scrollHeight;
             const rootFontSize = parseFloat(

@@ -2,6 +2,7 @@
   /**
    * Opening / Closing logic for social media links.
    * TO DO: find a more generic solution for the open/close toggling
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.pageSocialShare = {
@@ -62,6 +63,7 @@
 ((Drupal, once) => {
   /**
    * Opening / Closing logic for attribution bubble.
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.pageAttributionBubble = {
@@ -193,7 +195,6 @@
         this.toggleMenuItem,
       );
       // Toggle initial states.
-      // eslint-disable-next-line func-names -- jQuery binds `this` to the DOM element here
       $('.region-offcanvas-menu ul').each(function () {
         if ($(this).parent().hasClass('menu-item--active-trail')) {
           $(this).slideDown();
@@ -225,6 +226,7 @@
   /**
    * Extend clickable area in teasers: full teaser
    * Conditions: wrapper article.teaser-fully-linked containing a link inside h3.teaser
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.teaserFullyLinkedBehavior = {
@@ -261,6 +263,7 @@
   /**
    * Extend clickable area in teasers: teaser images
    * Conditions: wrapper article.teaser-image-linked containing a link inside h3.teaser
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.teaserImageLinkedBehavior = {
@@ -290,7 +293,6 @@
 /**
  * @file
  * Replaced Drupal cores ajax throbber(s), see: https://www.drupal.org/node/2974681
- *
  */
 (($, Drupal) => {
   Drupal.theme.ajaxProgressThrobber = () => {
@@ -428,7 +430,6 @@
   // Add body class on scroll.
   Drupal.behaviors.scrollToTop = {
     attach(context) {
-      // eslint-disable-next-line func-names -- jQuery binds `this` to the DOM element here
       $(once('scroll-class', 'body', context)).each(function () {
         const headerOffset = $('.navbar-secondary', context).outerHeight();
         const $body = $(this);

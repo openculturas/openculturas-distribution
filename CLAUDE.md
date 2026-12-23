@@ -130,9 +130,24 @@ docker rm --force ddev-openculturas-selenium-chrome
 
 ### JS/CSS Linting
 
-These commands run inside the DDEV container (`ddev exec`). The `lint:js` script hardcodes `.` as target — to lint specific files use `npx eslint` directly.
+These commands run inside the DDEV container (`ddev exec`). `lint:js` hardcodes `**/*.{js,mjs}` as target — to lint specific files use `npx eslint` directly.
+
+ESLint uses the rules of Drupal 12 core; Drupal 11 core still ships ESLint 8.
+`eslint.config.core.mjs` and `eslint.config.core-passing.mjs` are copies of
+`core/eslint.config.mjs` and `core/eslint.passing.config.mjs` of Drupal 12
+(only the import of the passing config is rewritten). Never edit them: put
+project changes into `eslint.config.mjs`, which imports the passing config.
+CI runs `lint:eslint` with `--quiet` (errors only), as the Drupal core and
+contrib CI do; the local scripts also show warnings.
 
 ```bash
+# Replace the copy with the current core version, then review the diff
+ddev exec npm run update:eslint-core-config
+git diff -- eslint.config.core.mjs eslint.config.core-passing.mjs
+```
+
+```bash
+ddev exec npm run lint:eslint          # ESLint JavaScript and YAML (as in CI)
 ddev exec npm run lint:js              # ESLint JavaScript (entire project)
 ddev exec npm run lint:yaml            # ESLint YAML
 ddev exec npm run lint:css             # stylelint CSS (profile/modules)
@@ -144,7 +159,7 @@ ddev exec npm run prettier:css         # Format CSS
 ddev exec npm run prettier:scss        # Format SCSS
 
 # Lint specific JS files
-ddev exec npx eslint --ext .js --no-ignore path/to/file.js
+ddev exec npx eslint --no-ignore path/to/file.js
 ```
 
 ### Theme Development

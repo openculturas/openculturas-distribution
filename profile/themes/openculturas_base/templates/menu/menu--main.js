@@ -8,7 +8,6 @@
         this.toggleMenuItem,
       );
       // Toggle initial states.
-      // eslint-disable-next-line func-names -- jQuery binds `this` to the DOM element here
       $('.region-offcanvas-menu ul').each(function () {
         if ($(this).parent().hasClass('menu-item--active-trail')) {
           $(this).slideDown();

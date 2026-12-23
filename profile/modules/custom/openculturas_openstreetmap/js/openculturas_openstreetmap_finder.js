@@ -8,6 +8,9 @@
       const $mapElementId = 'osmfinder-map';
       let $mapInstance;
       const $mapHTMLContainer = document.getElementById($mapElementId);
+      /**
+       * Creates the Leaflet map with the OpenStreetMap tile layer.
+       */
       function initMap() {
         $mapInstance = L.map($mapElementId, {
           scrollWheelZoom: false,

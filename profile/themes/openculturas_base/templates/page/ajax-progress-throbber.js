@@ -1,7 +1,6 @@
 /**
  * @file
  * Replaced Drupal cores ajax throbber(s), see: https://www.drupal.org/node/2974681
- *
  */
 (($, Drupal) => {
   Drupal.theme.ajaxProgressThrobber = () => {

@@ -26,11 +26,9 @@ const installedHash = fs.existsSync(markerFilePath)
   : null;
 
 if (currentHash !== installedHash) {
-  // eslint-disable-next-line no-console -- this script's only purpose is to report the mismatch before the build fails
   console.error(
     '\npackage-lock.json has changed since the last `npm ci` / `npm install` in this theme.',
   );
-  // eslint-disable-next-line no-console -- this script's only purpose is to report the mismatch before the build fails
   console.error(
     'Run `npm ci` in profile/themes/opcult, then try the build again.\n',
   );

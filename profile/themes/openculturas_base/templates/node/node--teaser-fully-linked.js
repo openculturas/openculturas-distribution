@@ -2,6 +2,7 @@
   /**
    * Extend clickable area in teasers: full teaser
    * Conditions: wrapper article.teaser-fully-linked containing a link inside h3.teaser
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.teaserFullyLinkedBehavior = {
@@ -38,6 +39,7 @@
   /**
    * Extend clickable area in teasers: teaser images
    * Conditions: wrapper article.teaser-image-linked containing a link inside h3.teaser
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.teaserImageLinkedBehavior = {
