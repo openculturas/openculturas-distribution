@@ -147,15 +147,20 @@ To lint specific JS files:
 ddev exec npx eslint --no-ignore path/to/file.js
 ```
 
-ESLint uses the rules of Drupal 12 core. `eslint.config.core.mjs` and
-`eslint.config.core-passing.mjs` are copies of `core/eslint.config.mjs` and
-`core/eslint.passing.config.mjs` of Drupal 12. Do not edit these files.
-Put project changes into `eslint.config.mjs`. To update the copy, run the
-following command and review the diff:
+ESLint and stylelint use the rules of Drupal 12 core. These files are copies
+of the core configuration. Do not edit them:
+
+- `eslint.config.core.mjs`: copy of `core/eslint.config.mjs`
+- `eslint.config.core-passing.mjs`: copy of `core/eslint.passing.config.mjs`
+- `.stylelintrc.core.json`: copy of `core/.stylelintrc.json`
+
+Put project changes into `eslint.config.mjs`, `.stylelintrc.json` and
+`.stylelintrc.scss.json`. To update the copies, run the following command and
+review the diff:
 
 ```bash
-ddev exec npm run update:eslint-core-config
-git diff -- eslint.config.core.mjs eslint.config.core-passing.mjs
+ddev exec npm run update:core-lint-configs
+git diff -- eslint.config.core.mjs eslint.config.core-passing.mjs .stylelintrc.core.json
 ```
 
 ### Configuration files
