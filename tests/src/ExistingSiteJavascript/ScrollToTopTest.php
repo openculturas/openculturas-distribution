@@ -45,6 +45,7 @@ class ScrollToTopTest extends ExistingSiteJSTestBase {
     $this->getSession()->resizeWindow(1024, 600);
     $this->drupalGet('<front>');
     $this->assertSame($theme, $this->getSession()->evaluateScript('drupalSettings.ajaxPageState.theme'));
+    $this->hideCookieBanner();
     $page = $this->getSession()->getPage();
 
     $this->getSession()->executeScript('window.scrollTo(0, document.documentElement.scrollHeight)');

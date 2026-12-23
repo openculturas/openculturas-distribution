@@ -59,6 +59,7 @@ class FlagLinkAfterActionTest extends ExistingSiteJSTestBase {
     $this->drupalLogin($account);
     $this->drupalGet('<front>');
     $this->assertSame($theme, $this->getSession()->evaluateScript('drupalSettings.ajaxPageState.theme'));
+    $this->hideCookieBanner();
 
     foreach (['action-flag' => 'action-unflag', 'action-unflag' => 'action-flag'] as $before => $after) {
       $this->clickBookmarkLinkAndWaitForMessage($before, $after);
