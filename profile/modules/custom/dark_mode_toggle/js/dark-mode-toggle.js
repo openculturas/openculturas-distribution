@@ -22,7 +22,7 @@
           (!$darkMode &&
             window.matchMedia('(prefers-color-scheme: dark)').matches);
         /**
-         * @type {NodeListOf<HTMLButtonElement>}
+         * @type {NodeList<HTMLButtonElement>}
          */
         const $triggerButtons = context.querySelectorAll(
           '.dark-mode-toggle--trigger',
@@ -33,7 +33,7 @@
           $currentActiveStatus = $isDarkMode ? 'dark' : 'light';
         }
         /**
-         * @param {NodeListOf<HTMLButtonElement>} buttons Buttons inside popover element.
+         * @param {NodeList<HTMLButtonElement>} buttons Buttons inside popover element.
          */
         const $setInitialActiveStatus = (buttons) => {
           const $button = Array.from(buttons).find((button) => {

@@ -2,7 +2,6 @@
   // Add body class on scroll.
   Drupal.behaviors.scrollToTop = {
     attach(context) {
-      // eslint-disable-next-line func-names -- jQuery binds `this` to the DOM element here
       $(once('scroll-class', 'body', context)).each(function () {
         const headerOffset = $('.navbar-secondary', context).outerHeight();
         const $body = $(this);

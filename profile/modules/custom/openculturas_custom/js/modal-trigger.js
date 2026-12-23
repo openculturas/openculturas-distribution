@@ -30,7 +30,7 @@
       }
       const parsed = JSON.parse(raw);
       return typeof parsed?.until === 'number' ? parsed : null;
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -49,7 +49,7 @@
         STORAGE_PREFIX + dismissKey,
         JSON.stringify({ until }),
       );
-    } catch (error) {
+    } catch {
       // Without storage, for example in private mode, the popover simply
       // opens again on the next page view.
     }
@@ -170,7 +170,6 @@
     } catch (error) {
       delete popover.dataset.modalTriggerMeasuring;
       popover.removeAttribute('aria-hidden');
-      // eslint-disable-next-line no-console
       console.warn('modal-trigger: showPopover() failed.', error);
       return false;
     }
@@ -216,7 +215,7 @@
    *
    * @param {HTMLElement} popover
    *   The popover element.
-   * @param {{onContentEmptied?: Function, onContentChange?: Function}} [handlers]
+   * @param {{onContentEmptied?: () => void, onContentChange?: () => void}} [handlers]
    *   Optional callbacks from attachTrigger().
    */
   function watchContentVisibility(
@@ -260,7 +259,7 @@
    *
    * @param {HTMLElement} popover
    *   The popover element to guard.
-   * @param {{onHide?: Function, onSuppress?: Function}} [handlers]
+   * @param {{onHide?: () => void, onSuppress?: () => void}} [handlers]
    *   Optional callbacks for the cookie UI disappearing and for a popover
    *   it force-closed.
    */
@@ -333,7 +332,7 @@
    * rules: 'delay' mode waits the full delay, 'scroll' mode opens when the
    * anchor is in view.
    *
-   * @return {{onHide: Function, onSuppress: Function, onContentEmptied: Function, onContentChange: Function}|undefined}
+   * @return {{onHide: () => void, onSuppress: () => void, onContentEmptied: () => void, onContentChange: () => void}|undefined}
    *   Handlers for `watchCookieBanner()` and `watchContentVisibility()`, or
    *   undefined for an unsupported mode.
    */
@@ -413,6 +412,9 @@
     let hiddenForEmptyContent = false;
     let intersectionObserver;
 
+    /**
+     * Opens the popover once the anchor is visible and the cookie UI is gone.
+     */
     function tryOpen() {
       if (opened || !isAnchorVisible || window.scrollY < getScrollFloor()) {
         return;

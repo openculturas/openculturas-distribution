@@ -2,6 +2,7 @@
   /**
    * Opening / Closing logic for social media links.
    * TO DO: find a more generic solution for the open/close toggling
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.pageSocialShare = {

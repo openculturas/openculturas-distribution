@@ -41,13 +41,18 @@
     );
   }
 
+  /**
+   * Shows the banner wrapper as a manual popover in the top layer.
+   *
+   * @param {Element} wrapper
+   *   The `.cookiesjsr--app` wrapper element.
+   */
   function promote(wrapper) {
     try {
       // Set + show back to back, so there's no paint in between.
       wrapper.setAttribute('popover', 'manual');
       wrapper.showPopover();
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.warn('cookies_popover: showPopover() failed.', error);
     }
   }
@@ -129,6 +134,14 @@
     link.replaceWith(button);
   }
 
+  /**
+   * Promotes an added banner wrapper and toggles the inert background.
+   *
+   * @param {HTMLElement} container
+   *   The #cookiesjsr mount element.
+   * @param {MutationRecord} mutation
+   *   A mutation of the container's subtree.
+   */
   function handleMutation(container, mutation) {
     const addedWrapper = findWrapper(mutation.addedNodes);
     if (addedWrapper) {

@@ -1,6 +1,7 @@
 ((Drupal, once) => {
   /**
    * Opening / Closing logic for attribution bubble.
+   *
    * @type {Drupal.behavior}
    */
   Drupal.behaviors.pageAttributionBubble = {

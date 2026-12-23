@@ -242,12 +242,24 @@ rector dry-run:
     - exit ${EXIT_CODE:-0}
 
 .eslint:
-  extends: .composer_npm
+  extends: .npm
   stage: validate
   interruptible: true
   allow_failure: true
+  # ESLint also lints YAML, and its configuration does not depend on web/core,
+  # so the job needs no composer install. --quiet reports errors only, as the
+  # Drupal core and contrib CI do.
+  rules:
+    - !reference [.validate_rules, rules]
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths:
+          - package.json
+          - package-lock.json
+          - .prettierrc.json
+          - .prettierignore
+          - "**/*.{js,mjs,yml}"
   before_script:
-    - composer install --ansi --no-interaction
     - npm ci --no-audit --prefer-offline
   cache:
     - key: eslint
@@ -263,8 +275,8 @@ rector dry-run:
 🧹 JavaScript linting (eslint):
   extends: .eslint
   script:
-    - npm run lint:js -- --cache . || EXIT_CODE=$?
-    - npm run lint:js -- --cache --format junit --output-file junit.xml . || true
+    - npm run lint:eslint -- --quiet --cache || EXIT_CODE=$?
+    - npm run lint:eslint -- --quiet --cache --format junit --output-file junit.xml || true
     - exit ${EXIT_CODE:-0}
 
 # Shared setup of the ExistingSite test jobs: prepares the site with the script
