@@ -234,7 +234,7 @@ rector dry-run:
       when: always
   script:
     - npm run lint:scss -- --cache --cache-location .stylelintcache --cache-strategy content --color || EXIT_CODE=$?
-    - npm run lint:scss -- --cache --cache-location .stylelintcache --cache-strategy content --custom-formatter=stylelint-junit-formatter --output-file=$CI_PROJECT_DIR/junit.xml || true
+    - npm run lint:scss -- --cache --cache-location .stylelintcache --cache-strategy content --custom-formatter=stylelint-junit-formatter --output-file=$CI_PROJECT_DIR/junit.xml 2> /dev/null || true
     - exit ${EXIT_CODE:-0}
 
 🧹 CSS linting (stylelint):
@@ -246,7 +246,7 @@ rector dry-run:
       when: always
   script:
     - npm run lint:css -- --cache --cache-location .stylelintcache --cache-strategy content --color || EXIT_CODE=$?
-    - npm run lint:css -- --cache --cache-location .stylelintcache --cache-strategy content --custom-formatter=stylelint-junit-formatter --output-file=$CI_PROJECT_DIR/junit.xml || true
+    - npm run lint:css -- --cache --cache-location .stylelintcache --cache-strategy content --custom-formatter=stylelint-junit-formatter --output-file=$CI_PROJECT_DIR/junit.xml 2> /dev/null || true
     - exit ${EXIT_CODE:-0}
 
 .eslint:
