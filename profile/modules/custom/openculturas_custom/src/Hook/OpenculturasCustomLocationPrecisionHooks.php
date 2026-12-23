@@ -50,7 +50,7 @@ class OpenculturasCustomLocationPrecisionHooks {
    * since hook_ENTITY_TYPE_presave() implementations are always invoked
    * before the generic hook_entity_presave() for the same entity.
    *
-   * @see \geocoder_field_entity_presave()
+   * @see \Drupal\geocoder_field\Hook\GeocoderFieldHooks::entityPresave()
    */
   #[Hook('paragraph_presave')]
   public function paragraphPresave(ParagraphInterface $paragraph): void {
