@@ -41,7 +41,8 @@ final class AddButton extends AreaPluginBase {
    * {@inheritdoc}
    */
   #[\Override]
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): AddButton {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    /** @var static $addButton */
     $addButton = parent::create($container, $configuration, $plugin_id, $plugin_definition,);
     $addButton->accountProxy = $container->get('current_user');
     $addButton->routeMatch = $container->get('current_route_match');

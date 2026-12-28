@@ -41,7 +41,8 @@ final class LoginLink extends AreaPluginBase {
    * {@inheritdoc}
    */
   #[\Override]
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): LoginLink {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    /** @var static $loginLink */
     $loginLink = parent::create($container, $configuration, $plugin_id, $plugin_definition,);
     $loginLink->accountProxy = $container->get('current_user');
     $loginLink->routeMatch = $container->get('current_route_match');

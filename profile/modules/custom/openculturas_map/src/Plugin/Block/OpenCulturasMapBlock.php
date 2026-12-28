@@ -50,8 +50,8 @@ final class OpenCulturasMapBlock extends BlockBase implements ContainerFactoryPl
    * {@inheritdoc}
    */
   #[\Override]
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): OpenCulturasMapBlock {
-    $instance = new OpenCulturasMapBlock($configuration, $plugin_id, $plugin_definition);
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): self {
+    $instance = new self($configuration, $plugin_id, $plugin_definition);
     $instance->formBuilder = $container->get('form_builder');
     return $instance;
   }
