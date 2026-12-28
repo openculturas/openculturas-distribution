@@ -38,7 +38,7 @@ final class HeroImageBlock extends BlockBase implements ContainerFactoryPluginIn
    * {@inheritdoc}
    */
   #[\Override]
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): HeroImageBlock {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): self {
     $instance = new self($configuration, $plugin_id, $plugin_definition);
     $instance->renderer = $container->get('renderer');
     $instance->entityRepository = $container->get('entity.repository');
