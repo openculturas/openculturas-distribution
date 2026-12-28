@@ -28,7 +28,6 @@ return RectorConfig::configure()
   )
   ->withCache(
     getenv('CI') ? __DIR__ . '/.rectorcache' : NULL,
-    getenv('CI') ? \Rector\Caching\ValueObject\Storage\FileCacheStorage::class : NULL,
   )
   ->withFileExtensions(
     ['php', 'module', 'theme', 'install', 'profile']
@@ -46,9 +45,6 @@ return RectorConfig::configure()
       // serializable for the form cache; first-class callables become
       // Closures, which serialize() rejects.
       \Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector::class,
-      // Drupal core registers event subscribers through
-      // EventSubscriberInterface only and ignores #[AsEventListener].
-      \Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberToAttributeRector::class,
       \Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector::class,
       \Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector::class,
       \Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector::class => [
