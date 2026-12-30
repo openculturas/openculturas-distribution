@@ -1736,3 +1736,24 @@ function _openculturas_post_update_remove_co_authors_component(EntityDisplayInte
   $display->set('hidden', $hidden);
   return TRUE;
 }
+
+/**
+ * Deletes the base field overrides of the "moderation_state" field.
+ *
+ * Content Moderation replaces these overrides at runtime, so they have no
+ * effect. But they break the installation from existing configuration, because
+ * the field does not exist before the workflow is imported.
+ *
+ * The configuration is deleted directly, because the deletion of the entity
+ * fails when the field does not exist.
+ *
+ * @see https://www.drupal.org/node/3129874
+ */
+function openculturas_post_update_delete_moderation_state_base_field_overrides(): void {
+  $configFactory = \Drupal::configFactory();
+  foreach ($configFactory->listAll('core.base_field_override.') as $name) {
+    if (str_ends_with($name, '.moderation_state')) {
+      $configFactory->getEditable($name)->delete();
+    }
+  }
+}
